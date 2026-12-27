@@ -12,7 +12,7 @@ public class AdvancedFeaturesTest {
     @Test
     public void adBlockModesAndHostnames() {
         assertEquals("Off (ISP DNS)", AdBlockManager.getModeName(AdBlockManager.MODE_OFF));
-        assertEquals("AdGuard DNS", AdBlockManager.getModeName(AdBlockManager.MODE_ADGUARD));
+        assertEquals("AdGuard Ad-Shield", AdBlockManager.getModeName(AdBlockManager.MODE_ADGUARD));
         assertEquals("Mullvad AdBlock", AdBlockManager.getModeName(AdBlockManager.MODE_MULLVAD));
         assertEquals("Cloudflare Secure", AdBlockManager.getModeName(AdBlockManager.MODE_CLOUDFLARE));
 

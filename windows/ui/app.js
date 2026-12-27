@@ -5,7 +5,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   // ─── Application State ─────────────────────────────────────────────────────────
   const state = {
-    ip: localStorage.getItem('cleantv_ip') || '127.0.0.1',
+    ip: localStorage.getItem('cleantv_ip') || '',
     port: localStorage.getItem('cleantv_port') || '5555',
     get device() {
       const s = (this.ip || '').trim();
@@ -19,13 +19,13 @@ document.addEventListener('DOMContentLoaded', () => {
     latencyMs: null,
     activePage: 'page-connect',
     telemetry: {
-      model: 'Realme Smart TV 4K',
-      manufacturer: 'realme',
-      android: 'Android 11 (API 30)',
-      ramFreeGb: 1.7,
-      ramTotalGb: 2.0,
-      ramText: '1.7 GB Free / 2.0 GB Total',
-      launcherActive: true
+      model: 'Android TV',
+      manufacturer: '—',
+      android: '—',
+      ramFreeGb: 0,
+      ramTotalGb: 0,
+      ramText: 'Connect TV to measure',
+      launcherActive: false
     },
     packages: [],
     packageFilter: 'all',
@@ -53,21 +53,27 @@ document.addEventListener('DOMContentLoaded', () => {
       { name: 'Sony Customer Support Daemon', pkg: 'com.sony.dtv.customersupport', risk: 'caution', reason: 'Background telemetry' }
     ],
     xiaomi: [
-      { name: 'Xiaomi PatchWall Launcher', pkg: 'com.mitv.gallery', risk: 'safe', reason: 'Full-screen sponsor recommendations' },
-      { name: 'Mi TV Analytics Agent', pkg: 'com.xiaomi.mitv.tracker', risk: 'safe', reason: 'Ad tracking metrics daemon' },
-      { name: 'Mi Home Store Promos', pkg: 'com.xiaomi.mitv.shop', risk: 'safe', reason: 'Background notification ads' }
+      { name: 'Xiaomi PatchWall Launcher', pkg: 'com.mitv.tvhome', risk: 'safe', reason: 'Full-screen sponsor recommendations' },
+      { name: 'Mi TV Ad Service', pkg: 'com.xiaomi.mitv.advertise', risk: 'safe', reason: 'Startup banners & ad injection' },
+      { name: 'Mi TV Silent Updater', pkg: 'com.xiaomi.mitv.upgrade', risk: 'caution', reason: 'Background OEM updater daemon' },
+      { name: 'MIUI TV Analytics', pkg: 'com.miui.tv.analytics', risk: 'safe', reason: 'Ad tracking metrics daemon' }
     ],
-    oneplus: [
-      { name: 'OxygenPlay Recommendations', pkg: 'net.oneplus.launcher', risk: 'safe', reason: 'Sponsored carousel rows' },
-      { name: 'OnePlus Diagnostics Service', pkg: 'com.oneplus.factorymode', risk: 'caution', reason: 'Background device telemetry' }
+    tcl: [
+      { name: 'TCL Partner Customizer', pkg: 'com.tcl.partnercustomizer', risk: 'safe', reason: 'Background partner app auto-installer' },
+      { name: 'TCL Channel Recommendations', pkg: 'com.tcl.channel', risk: 'safe', reason: 'Sponsored promo carousel rows' },
+      { name: 'TCL Diagnostics Telemetry', pkg: 'com.tcl.telemetry', risk: 'caution', reason: 'Background usage analytics' }
     ],
-    firetv: [
-      { name: 'Amazon Shopper Recommendations', pkg: 'com.amazon.device.sale', risk: 'safe', reason: 'Commercial banners on wake' },
-      { name: 'Amazon Metrics Collector', pkg: 'com.amazon.device.metrics', risk: 'caution', reason: 'Continuous network analytics' }
+    hisense: [
+      { name: 'Hisense Content Recommendations', pkg: 'com.hisense.tv.recommends', risk: 'safe', reason: 'Sponsored launcher banners' },
+      { name: 'Hisense Analytics Service', pkg: 'com.hisense.telemetry', risk: 'caution', reason: 'Continuous network metrics' }
     ],
     google: [
       { name: 'Google TV Sponsored Highlights', pkg: 'com.google.android.tvrecommendations', risk: 'safe', reason: 'Unremovable sponsored trailer shelf' },
       { name: 'Google TV Feedback Daemon', pkg: 'com.google.android.feedback', risk: 'caution', reason: 'System feedback telemetry' }
+    ],
+    generic: [
+      { name: 'Samba TV ACR Service', pkg: 'com.samba.tv', risk: 'safe', reason: 'Automatic content recognition tracking' },
+      { name: 'Android TV Feedback Agent', pkg: 'com.google.android.feedback', risk: 'caution', reason: 'Background feedback telemetry' }
     ]
   };
 
@@ -213,10 +219,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ─── Toast System ─────────────────────────────────────────────────────────────
   function showToast(message, type = 'info') {
+    const notificationsEnabled = localStorage.getItem('cleantv_notifications') !== '0';
+    if (!notificationsEnabled && type === 'info') return;
+    if (!toastRack) return;
+
     const toast = document.createElement('div');
     toast.className = `toast-message ${type}`;
-    const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : '⚡';
-    toast.innerHTML = `<span style="color: ${type === 'success' ? 'var(--accent-secondary)' : type === 'error' ? 'var(--danger)' : 'var(--accent-primary)'}; font-weight: 700;">${icon}</span> <span>${message}</span>`;
+    const icon = type === 'success' ? '✓' : type === 'error' ? '✕' : type === 'warning' ? '⚠' : '⚡';
+    const color = type === 'success' ? 'var(--accent-secondary)' : type === 'error' ? 'var(--danger)' : type === 'warning' ? 'var(--warning)' : 'var(--accent-primary)';
+    toast.innerHTML = `<span style="color: ${color}; font-weight: 700;">${icon}</span> <span>${escapeHtml(message)}</span>`;
     toastRack.appendChild(toast);
 
     setTimeout(() => {
@@ -225,6 +236,11 @@ document.addEventListener('DOMContentLoaded', () => {
       toast.style.transition = 'all 160ms ease';
       setTimeout(() => toast.remove(), 180);
     }, 3400);
+  }
+
+  function promptUpgradeToPro(featureName) {
+    showToast(`${featureName} requires CleanTV Pro. Compare plans to unlock instantly.`, 'warning');
+    switchPage('page-plans', 'Account', 'Plans & Pricing');
   }
 
   // ─── Page Navigation ───────────────────────────────────────────────────────────
@@ -252,6 +268,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (pageId === 'page-apps' && state.packages.length === 0 && state.isConnected) {
       loadPackages();
+    } else if (pageId === 'page-diagnostics') {
+      refreshDiagnosticsHealth();
     }
   }
 
@@ -279,25 +297,59 @@ document.addEventListener('DOMContentLoaded', () => {
 
   btnClearFeed?.addEventListener('click', () => {
     if (feedLogs) {
-      feedLogs.innerHTML = '<span>[INIT] CleanTV Remote Bridge v4.0 active.</span>';
+      feedLogs.innerHTML = '<span>[INIT] CleanTV Remote Bridge v4.3 active.</span>';
     }
   });
 
-  // ─── API Client ───────────────────────────────────────────────────────────────
-  async function apiCall(endpoint, params = {}) {
+  // ─── API Client (with AbortController timeouts to prevent UI hangs) ───────────
+  async function apiCall(endpoint, params = {}, timeoutMs = 15000) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
       const headers = { 'Content-Type': 'application/json' };
+      const reqParams = { ...params };
       if (sessionToken) {
         headers['X-CleanTV-Token'] = sessionToken;
-        params.token = sessionToken;
+        reqParams.token = sessionToken;
       }
-      const query = new URLSearchParams(params).toString();
+      const query = new URLSearchParams(reqParams).toString();
       const url = query ? `${endpoint}?${query}` : endpoint;
-      const resp = await fetch(url, { method: 'GET', headers });
+      const resp = await fetch(url, {
+        method: 'GET',
+        headers,
+        signal: controller ? controller.signal : undefined
+      });
       return await resp.json();
     } catch (err) {
+      const isTimeout = err && err.name === 'AbortError';
       console.warn(`API call error for ${endpoint}:`, err);
-      return { status: 'error', message: err.message };
+      return { status: 'error', message: isTimeout ? `Request timed out after ${Math.round(timeoutMs / 1000)}s.` : (err.message || 'Network error') };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function refreshDiagnosticsHealth() {
+    const res = await apiCall('/api/health', {}, 5000);
+    const elVer = document.getElementById('diagBackendVersion');
+    const elPort = document.getElementById('diagActivePort');
+    const elAdb = document.getElementById('diagAdbFound');
+    const elUp = document.getElementById('diagUptime');
+    const elErr = document.getElementById('diagLastError');
+    const elBridge = document.getElementById('diagBridgeTarget');
+    if (elBridge) elBridge.textContent = state.isConnected ? state.device : 'Not connected';
+    if (res && res.status === 'ok') {
+      if (elVer) elVer.textContent = `v${res.version} (Healthy)`;
+      if (elPort) elPort.textContent = `127.0.0.1:${res.activePort}`;
+      if (elAdb) {
+        elAdb.textContent = res.adbFound ? 'Ready (Bundled)' : 'Missing';
+        elAdb.className = res.adbFound ? 'data-val mint' : 'data-val';
+      }
+      if (elUp) {
+        const s = Number(res.uptimeSec || 0);
+        elUp.textContent = s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
+      }
+      if (elErr) elErr.textContent = res.lastError ? res.lastError.slice(0, 48) : 'None';
     }
   }
 
@@ -415,27 +467,36 @@ document.addEventListener('DOMContentLoaded', () => {
   async function fetchTelemetry() {
     const res = await apiCall('/api/device-info', { device: state.device });
     if (res && res.status === 'ok') {
-      const brand = (res.brand || 'realme').toLowerCase();
-      const model = res.model || 'Smart TV 4K';
-      state.telemetry.model = `${brand.toUpperCase()} ${model}`;
-      state.telemetry.manufacturer = res.manufacturer || brand;
-      state.telemetry.android = `Android ${res.android || '11'}`;
+      const brand = (res.brand || '').toLowerCase();
+      const model = res.model || 'Android TV';
+      state.telemetry.model = brand ? `${brand.toUpperCase()} ${model}` : model;
+      state.telemetry.manufacturer = res.manufacturer || brand || '—';
+      const androidVer = res.androidVersion || res.android || '';
+      state.telemetry.android = androidVer ? `Android ${androidVer}` : 'Unknown';
 
       if (tModel) tModel.textContent = state.telemetry.model;
       if (tMfr) tMfr.textContent = state.telemetry.manufacturer;
       if (tAndroid) tAndroid.textContent = state.telemetry.android;
+      if (tLauncher && res.launcherState) {
+        tLauncher.textContent = res.launcherState;
+        tLauncher.className = 'data-val mint';
+      }
 
       if (ovDevName) ovDevName.textContent = state.telemetry.model;
       if (ovDevMfr) ovDevMfr.textContent = state.telemetry.manufacturer;
 
-      if (res.memStr && tRamVal) {
-        tRamVal.textContent = res.memStr;
+      const memText = res.memory || res.memStr;
+      if (memText && tRamVal) {
+        tRamVal.textContent = memText;
+        tRamVal.style.color = 'var(--accent-secondary)';
       }
       if (res.freeGb && res.totalGb && tRamGauge) {
-        const pct = Math.round((res.freeGb / res.totalGb) * 100);
+        const pct = Math.min(100, Math.max(0, Math.round((res.freeGb / res.totalGb) * 100)));
         tRamGauge.style.width = `${pct}%`;
         if (ovRamFreeText) ovRamFreeText.textContent = `${res.freeGb} GB (${pct}%)`;
       }
+      const elPing = document.getElementById('diagPingLatency');
+      if (elPing && state.latencyMs !== null) elPing.textContent = `${state.latencyMs} ms`;
     }
   }
 
@@ -657,7 +718,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const progressPhase = document.getElementById('wizardInstallPhase');
       const progressSub = document.getElementById('wizardInstallSub');
 
-      const installPromise = apiCall('/api/install', { device: dev.serial });
+      const installPromise = apiCall('/api/install', { device: dev.serial }, 65000);
 
       setTimeout(() => {
         if (progressBar) progressBar.style.width = '65%';
@@ -737,6 +798,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
               <button class="btn btn-secondary btn-sm" id="btnWizardOpenRemote">🎮 Open Virtual Remote</button>
               <button class="btn btn-secondary btn-sm" id="btnWizardOpenDebloat">⚡ Debloat TV Apps</button>
+              <a class="btn btn-secondary btn-sm" href="ms-windows-store://review/?ProductId=9P80WTF1HDSP" style="text-decoration: none;">★ Rate CleanTV</a>
               <button class="btn btn-primary btn-sm" id="btnWizardFinish">Done</button>
             </div>
           </div>
@@ -782,15 +844,14 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   qaLaunchWebRemote?.addEventListener('click', () => {
-    window.open('http://127.0.0.1:59822/remote.html', '_blank');
+    switchPage('page-remote', 'Device', 'Virtual Remote');
   });
 
   // ─── In-System Ad-Shield DNS ──────────────────────────────────────────────────
   async function toggleAdShield(enable) {
     if (enable && !state.license.isPro) {
-      showToast('CleanTV Pro is required for System-Wide Ad-Shield DNS. Please activate a Pro license.', 'warning');
       if (toggleAdGuardDns) toggleAdGuardDns.checked = false;
-      openLicenseModal();
+      promptUpgradeToPro('System-Wide Ad-Shield DNS');
       return;
     }
     state.adShieldActive = enable;
@@ -798,10 +859,9 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast(`Setting Ad-Shield Private DNS to: ${mode.toUpperCase()}...`, 'info');
     const res = await apiCall('/api/adblock/toggle', { device: state.device, mode });
     if (res && res.code === 'PRO_REQUIRED') {
-      showToast(res.message || 'CleanTV Pro is required for System-Wide Ad-Shield DNS.', 'warning');
       state.adShieldActive = false;
       if (toggleAdGuardDns) toggleAdGuardDns.checked = false;
-      openLicenseModal();
+      promptUpgradeToPro('System-Wide Ad-Shield DNS');
       return;
     }
 
@@ -809,6 +869,11 @@ document.addEventListener('DOMContentLoaded', () => {
       qaAdShieldSub.textContent = enable ? 'AdGuard Private DNS (Active)' : 'Ad-Shield Inactive (Disabled)';
     }
     if (toggleAdGuardDns) toggleAdGuardDns.checked = enable;
+    const statusBadge = document.getElementById('adGuardStatusBadge');
+    if (statusBadge) {
+      statusBadge.textContent = enable ? '✓ AdGuard Private DNS Active' : 'Ad-Shield DNS paused';
+      statusBadge.style.color = enable ? 'var(--success)' : 'var(--text-secondary)';
+    }
 
     logRemote(`Ad-Shield DNS set to ${mode.toUpperCase()}`);
     showToast(`Ad-Shield DNS is now ${enable ? 'ACTIVE' : 'OFF'}!`, 'success');
@@ -863,13 +928,13 @@ document.addEventListener('DOMContentLoaded', () => {
         <div style="display: flex; align-items: center; gap: 12px;">
           <div style="font-size: 16px;">📦</div>
           <div>
-            <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">${pkg.name}</div>
-            <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">${pkg.pkg}</div>
+            <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">${escapeHtml(pkg.name)}</div>
+            <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">${escapeHtml(pkg.pkg)}</div>
           </div>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <span class="risk-tag ${isDis ? 'risk-caution' : 'risk-safe'}">${isDis ? 'DISABLED' : (pkg.isSystem ? 'SYSTEM' : 'USER')}</span>
-          <button class="btn btn-secondary btn-sm btn-pkg-action" data-pkg="${pkg.pkg}" data-action="${isDis ? 'enable' : 'disable'}">
+          <button class="btn btn-secondary btn-sm btn-pkg-action" data-pkg="${escapeHtml(pkg.pkg)}" data-action="${isDis ? 'enable' : 'disable'}">
             ${isDis ? 'Enable' : 'Disable'}
           </button>
         </div>
@@ -919,13 +984,13 @@ document.addEventListener('DOMContentLoaded', () => {
       row.className = 'inventory-row';
       row.innerHTML = `
         <div>
-          <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">${item.name}</div>
-          <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">${item.pkg}</div>
-          <div style="font-size: 11px; color: var(--warning); margin-top: 2px;">⚠️ ${item.reason}</div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">${escapeHtml(item.name)}</div>
+          <div style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">${escapeHtml(item.pkg)}</div>
+          <div style="font-size: 11px; color: var(--warning); margin-top: 2px;">⚠️ ${escapeHtml(item.reason)}</div>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span class="risk-tag ${item.risk === 'safe' ? 'risk-safe' : 'risk-caution'}">${item.risk.toUpperCase()}</span>
-          <input type="checkbox" class="debloat-check" checked data-pkg="${item.pkg}">
+          <span class="risk-tag ${item.risk === 'safe' ? 'risk-safe' : 'risk-caution'}">${escapeHtml(item.risk.toUpperCase())}</span>
+          <input type="checkbox" class="debloat-check" checked data-pkg="${escapeHtml(item.pkg)}">
         </div>
       `;
       debloatPresetTable.appendChild(row);
@@ -938,27 +1003,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
   btnDebloatRun?.addEventListener('click', async () => {
     if (!state.license.isPro) {
-      showToast('CleanTV Pro is required for 1-Click System Debloating. Please activate a Pro license.', 'warning');
-      openLicenseModal();
+      promptUpgradeToPro('1-Click System Debloating');
       return;
     }
-    showToast('Executing safe 1-Click Debloat on TV...', 'info');
-    const checked = Array.from(document.querySelectorAll('.debloat-check:checked')).map(c => c.getAttribute('data-pkg'));
-    const res = await apiCall('/api/debloat', { device: state.device, packages: checked.join(',') });
+    const preset = selectBrandPreset?.value || 'realme';
+    showToast(`Executing safe ${preset.toUpperCase()} debloat preset (creating backup first)...`, 'info');
+    const res = await apiCall('/api/debloat', { device: state.device, preset }, 60000);
     if (res && res.code === 'PRO_REQUIRED') {
-      showToast(res.message || 'CleanTV Pro is required for Debloating.', 'warning');
-      openLicenseModal();
+      promptUpgradeToPro('1-Click System Debloating');
       return;
     }
-    showToast(`Debloat complete! Disabled ${checked.length} bloatware packages.`, 'success');
-    logRemote(`Debloated ${checked.length} packages`);
+    if (res && res.status === 'ok') {
+      showToast(`Debloat complete! Disabled ${res.disabled || 0}, skipped ${res.skipped || 0} protected/absent.`, 'success');
+      logRemote(`Debloated ${res.disabled || 0} packages (${preset})`);
+    } else {
+      showToast(res?.message || 'Debloat failed. Connect TV and try again.', 'error');
+      logRemote(`Debloat error: ${res?.message || 'unknown'}`);
+    }
   });
 
   btnDebloatRestore?.addEventListener('click', async () => {
-    showToast('Restoring OEM factory packages...', 'info');
-    await apiCall('/api/restore', { device: state.device });
-    showToast('Restored all OEM packages successfully.', 'success');
-    logRemote('Factory packages restored');
+    showToast('Restoring OEM factory packages from backup...', 'info');
+    const res = await apiCall('/api/restore', { device: state.device }, 45000);
+    if (res && res.status === 'ok') {
+      showToast(`Restored ${res.restored || 0} package(s) from verified backup.`, 'success');
+      logRemote(`Factory packages restored (${res.restored || 0})`);
+    } else {
+      showToast(res?.message || 'No valid backup found for this device.', 'error');
+    }
   });
 
   // ─── Virtual Remote ───────────────────────────────────────────────────────────
@@ -1047,19 +1119,21 @@ document.addEventListener('DOMContentLoaded', () => {
     if (deployProgressGauge) deployProgressGauge.style.width = '35%';
 
     showToast('Deploying CleanTV Home to TV...', 'info');
+    const res = await apiCall('/api/install', { device: state.device }, 65000);
 
-    setTimeout(async () => {
-      if (deployPercentText) deployPercentText.textContent = '75%';
-      if (deployProgressGauge) deployProgressGauge.style.width = '75%';
-
-      await apiCall('/api/install', { device: state.device });
-
+    if (res && (res.status === 'ok' || res.installed)) {
       if (deployPercentText) deployPercentText.textContent = '100%';
       if (deployProgressGauge) deployProgressGauge.style.width = '100%';
-      if (deployStatusText) deployStatusText.textContent = 'CleanTV Home v4.0.0 installed successfully!';
+      if (deployStatusText) deployStatusText.textContent = 'CleanTV Home v4.2.0 installed & launched!';
       showToast('CleanTV Home deployed to TV!', 'success');
       logRemote('CleanTV APK deployed to TV');
-    }, 1200);
+    } else {
+      if (deployPercentText) deployPercentText.textContent = '—';
+      if (deployProgressGauge) deployProgressGauge.style.width = '0%';
+      if (deployStatusText) deployStatusText.textContent = `Install failed: ${res?.message || 'Check TV connection'}`;
+      showToast(res?.message || 'CleanTV Home install failed. Ensure TV is connected.', 'error');
+      logRemote(`CleanTV APK install error: ${res?.message || 'failed'}`);
+    }
   });
 
   btnSetLauncherDefault?.addEventListener('click', async () => {
@@ -1083,7 +1157,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (smartTubeStatusText) smartTubeStatusText.textContent = 'Executing package installation (pm install)...';
     }, 1500);
 
-    const res = await apiCall('/api/install-smarttube', { device: state.device });
+    const res = await apiCall('/api/install-smarttube', { device: state.device }, 125000);
 
     if (smartTubePercentText) smartTubePercentText.textContent = '100%';
     if (smartTubeProgressGauge) smartTubeProgressGauge.style.width = '100%';
@@ -1108,8 +1182,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function executeAiCommand(cmd) {
     if (!cmd) return;
     if (!state.license.isPro) {
-      showToast('CleanTV Pro is required for Voice & AI Neural Assistant. Please activate a Pro license.', 'warning');
-      openLicenseModal();
+      promptUpgradeToPro('Voice & AI Neural Assistant');
       return;
     }
     showToast(`Executing AI command: "${cmd}"`, 'info');
@@ -1119,8 +1192,7 @@ document.addEventListener('DOMContentLoaded', () => {
     logRemote(`[AI] Command: ${cmd}`);
     const res = await apiCall('/api/ai/command', { device: state.device, cmd });
     if (res && res.code === 'PRO_REQUIRED') {
-      showToast(res.message || 'CleanTV Pro is required for Voice & AI commands.', 'warning');
-      openLicenseModal();
+      promptUpgradeToPro('Voice & AI Neural Assistant');
       return;
     }
 
@@ -1265,6 +1337,33 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeCheckoutPlan = { plan: 'lifetime', price: '₹199', name: 'CleanTV Pro Lifetime' };
 
   function updatePlansUI() {
+    const proBannerTitle = document.getElementById('proBannerTitle');
+    const proBannerDesc = document.getElementById('proBannerDesc');
+    const qaAdShieldBadge = document.getElementById('qaAdShieldBadge');
+    const adGuardStatusBadge = document.getElementById('adGuardStatusBadge');
+
+    if (proBannerTitle && proBannerDesc) {
+      if (state.license.isPro) {
+        proBannerTitle.textContent = `${state.license.tier || 'CleanTV Pro'} Active`;
+        proBannerDesc.textContent = 'Your license is verified on this Windows PC. Ad-Shield DNS, 150+ debloater presets, and Voice AI are unlocked.';
+      } else {
+        proBannerTitle.textContent = 'CleanTV Free Tier';
+        proBannerDesc.textContent = 'Upgrade once to Pro Lifetime ($6.99 / ₹199) or Monthly ($5.19 / ₹94) to unlock Ad-Shield DNS, 150+ debloater presets, and Voice AI.';
+      }
+    }
+    if (qaAdShieldBadge) {
+      qaAdShieldBadge.textContent = state.license.isPro ? (state.adShieldActive ? 'ACTIVE' : 'READY') : 'PRO';
+      qaAdShieldBadge.style.color = state.license.isPro ? 'var(--accent-secondary)' : 'var(--text-muted)';
+    }
+    if (qaAdShieldSub) {
+      qaAdShieldSub.textContent = state.license.isPro
+        ? (state.adShieldActive ? 'AdGuard Private DNS (Active)' : 'AdGuard Private DNS (Ready)')
+        : 'AdGuard Private DNS (Pro Feature)';
+    }
+    if (adGuardStatusBadge && !state.adShieldActive) {
+      adGuardStatusBadge.textContent = state.license.isPro ? 'Ready — toggle on to activate Private DNS' : 'Ad-Shield DNS ready — requires Pro plan';
+    }
+
     if (!plansCurrentTierTitle) return;
     if (state.license.isPro) {
       const isLifetime = (state.license.tier || '').toLowerCase().includes('lifetime');
@@ -1281,7 +1380,7 @@ document.addEventListener('DOMContentLoaded', () => {
           btnBuyPlanLifetime.textContent = '✓ Active Microsoft Lifetime Entitlement';
           btnBuyPlanLifetime.className = 'btn-buy-oneclick disabled';
         } else {
-          btnBuyPlanLifetime.textContent = '🛍️ Upgrade to Lifetime with Microsoft (₹199)';
+          btnBuyPlanLifetime.textContent = '🛍️ Upgrade to Lifetime ($6.99 / ₹199)';
           btnBuyPlanLifetime.className = 'btn-buy-oneclick lifetime';
         }
       }
@@ -1290,7 +1389,7 @@ document.addEventListener('DOMContentLoaded', () => {
           btnBuyPlanMonthly.textContent = '✓ Active Microsoft Monthly Entitlement';
           btnBuyPlanMonthly.className = 'btn-buy-oneclick disabled';
         } else {
-          btnBuyPlanMonthly.textContent = '🛍️ Switch to Monthly with Microsoft (₹94)';
+          btnBuyPlanMonthly.textContent = '🛍️ Switch to Monthly ($5.19 / ₹94)';
           btnBuyPlanMonthly.className = 'btn-buy-oneclick monthly';
         }
       }
@@ -1300,15 +1399,15 @@ document.addEventListener('DOMContentLoaded', () => {
       plansCurrentTierPill.className = 'plan-badge-pill starter';
       if (plansActiveIcon) plansActiveIcon.textContent = '📺';
       if (plansCurrentTierSubtitle) {
-        plansCurrentTierSubtitle.textContent = 'Upgrade to Pro via Microsoft Store 1-Click checkout to unlock Ad-Shield DNS, deep debloater, and Voice AI.';
+        plansCurrentTierSubtitle.textContent = 'Upgrade to Pro via Microsoft Store to unlock Ad-Shield DNS, deep debloater presets, and Voice AI.';
       }
 
       if (btnBuyPlanLifetime) {
-        btnBuyPlanLifetime.textContent = '🛍️ 1-Click Buy Lifetime with Microsoft Store (₹199)';
+        btnBuyPlanLifetime.textContent = '🛍️ 1-Click Buy Lifetime with Microsoft Store ($6.99 / ₹199)';
         btnBuyPlanLifetime.className = 'btn-buy-oneclick lifetime';
       }
       if (btnBuyPlanMonthly) {
-        btnBuyPlanMonthly.textContent = '🛍️ 1-Click Buy with Microsoft Store (₹94)';
+        btnBuyPlanMonthly.textContent = '🛍️ 1-Click Buy with Microsoft Store ($5.19 / ₹94)';
         btnBuyPlanMonthly.className = 'btn-buy-oneclick monthly';
       }
     }
@@ -1407,11 +1506,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   btnBuyPlanLifetime?.addEventListener('click', () => {
-    openOneClickCheckout('lifetime', '₹199', 'CleanTV Pro Lifetime');
+    openOneClickCheckout('lifetime', '$6.99 / ₹199', 'CleanTV Pro Lifetime');
   });
 
   btnBuyPlanMonthly?.addEventListener('click', () => {
-    openOneClickCheckout('monthly', '₹94', 'CleanTV Pro Monthly');
+    openOneClickCheckout('monthly', '$5.19 / ₹94', 'CleanTV Pro Monthly');
   });
 
   btnExecuteMsPayment?.addEventListener('click', processMicrosoftStorePayment);
@@ -1444,6 +1543,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Quick navigation to Plans
   const btnProComparePlans = document.getElementById('btnProComparePlans');
   btnProComparePlans?.addEventListener('click', () => switchPage('page-plans', 'Account', 'Plans & Pricing'));
+  const btnDebloatComparePlans = document.getElementById('btnDebloatComparePlans');
+  btnDebloatComparePlans?.addEventListener('click', () => switchPage('page-plans', 'Account', 'Plans & Pricing'));
+  const btnModalViewPlans = document.getElementById('btnModalViewPlans');
+  btnModalViewPlans?.addEventListener('click', () => {
+    closeLicenseModal();
+    switchPage('page-plans', 'Account', 'Plans & Pricing');
+  });
   const titlebarProPill = document.getElementById('titlebarProPill');
   titlebarProPill?.addEventListener('click', () => switchPage('page-plans', 'Account', 'Plans & Pricing'));
   const btnUpgradeProBottom = document.querySelector('.rail-footer-profile');
@@ -1453,13 +1559,60 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // ─── Initial Startup ──────────────────────────────────────────────────────────
+  // Backups & Restore points
+  document.getElementById('btnCreateBackup')?.addEventListener('click', async () => {
+    showToast('Creating TV safety restore point...', 'info');
+    const res = await apiCall('/api/backup', { device: state.device }, 30000);
+    if (res && res.status === 'ok') {
+      showToast('Restore point created and verified locally.', 'success');
+      logRemote(`Backup created: ${res.backupDir || 'saved'}`);
+    } else {
+      showToast(res?.message || 'Connect your TV first to create a restore point.', 'error');
+    }
+  });
+
+  document.getElementById('btnRestorePoint')?.addEventListener('click', async () => {
+    showToast('Restoring TV from latest verified backup...', 'info');
+    const res = await apiCall('/api/restore', { device: state.device }, 45000);
+    if (res && res.status === 'ok') {
+      showToast(`Restored ${res.restored || 0} package(s) from backup.`, 'success');
+    } else {
+      showToast(res?.message || 'No verified backup found for this device.', 'error');
+    }
+  });
+
+  // Settings persistence
+  const cfgAutoConnect = document.getElementById('cfgAutoConnect');
+  const cfgNotifications = document.getElementById('cfgNotifications');
+  if (cfgAutoConnect) {
+    cfgAutoConnect.checked = localStorage.getItem('cleantv_autoconnect') === '1';
+    cfgAutoConnect.addEventListener('change', (e) => {
+      localStorage.setItem('cleantv_autoconnect', e.target.checked ? '1' : '0');
+    });
+  }
+  if (cfgNotifications) {
+    cfgNotifications.checked = localStorage.getItem('cleantv_notifications') !== '0';
+    cfgNotifications.addEventListener('change', (e) => {
+      localStorage.setItem('cleantv_notifications', e.target.checked ? '1' : '0');
+    });
+  }
+
+  // Restore saved IP field (leave empty on first run so placeholder 192.168.1.100 guides users cleanly)
+  if (inputTargetIp && state.ip && state.ip !== '127.0.0.1') {
+    inputTargetIp.value = state.ip;
+  }
+  if (inputTargetPort && state.port) {
+    inputTargetPort.value = state.port;
+  }
+
+  // ─── Initial Startup (Non-blocking — never stall on unreachable 127.0.0.1!) ─
   refreshLicenseStatus();
   renderBrandDebloat('realme');
-  checkAdbState();
+  refreshDiagnosticsHealth();
+  setConnectionUI('offline', 'Ready · Click Find My TV');
 
-  // Auto-connect to emulator if running
-  setTimeout(() => {
-    connectDevice('127.0.0.1', '5555');
-  }, 500);
+  // Only check/connect automatically if the user explicitly enabled it AND saved a non-loopback TV IP
+  if (localStorage.getItem('cleantv_autoconnect') === '1' && state.ip && state.ip !== '127.0.0.1') {
+    checkAdbState();
+  }
 });

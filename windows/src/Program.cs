@@ -5,6 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -14,16 +15,101 @@ namespace CleanTV.Desktop
 {
     static class Program
     {
-        private const int PORT = 59822;
+        private const string APP_VERSION = "4.3.0.0";
+        private const int DEFAULT_PORT = 59822;
+        private const int MAX_PORT_FALLBACK = 59830;
+        private static int activePort = DEFAULT_PORT;
         private static HttpListener listener;
         private static NotifyIcon trayIcon;
+        private static IntPtr trayIconHandle = IntPtr.Zero;
         private static string appDir;
         private static string uiDir;
         private static string presetsDir;
         private static Process edgeProcess = null;
+        private static DateTime edgeStartedAtUtc = DateTime.MinValue;
+        private static readonly DateTime startedAtUtc = DateTime.UtcNow;
         private static string cachedAdbPath = null;
         private static string sessionToken = Guid.NewGuid().ToString("N");
         private static bool isHeadless = false;
+        private static volatile bool isExiting = false;
+        private static Mutex singleInstanceMutex = null;
+        private static EventWaitHandle showWindowEvent = null;
+        private static readonly object crashLogLock = new object();
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        private static extern bool DestroyIcon(IntPtr handle);
+
+        private static string GetCrashLogPath()
+        {
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string dir = Path.Combine(localApp, "CleanTV");
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+            return Path.Combine(dir, "crash.log");
+        }
+
+        private static void LogError(string source, Exception ex)
+        {
+            try
+            {
+                lock (crashLogLock)
+                {
+                    string logPath = GetCrashLogPath();
+                    if (File.Exists(logPath) && new FileInfo(logPath).Length > 131072)
+                    {
+                        string[] tail = File.ReadAllLines(logPath);
+                        int start = Math.Max(0, tail.Length - 80);
+                        var trimmed = new string[tail.Length - start];
+                        Array.Copy(tail, start, trimmed, 0, trimmed.Length);
+                        File.WriteAllLines(logPath, trimmed);
+                    }
+                    string msg = ex != null ? (ex.GetType().Name + ": " + ex.Message) : "Unknown error";
+                    File.AppendAllText(logPath, string.Format("[{0:u}] [{1}] {2}{3}", DateTime.UtcNow, source, msg, Environment.NewLine));
+                }
+            }
+            catch { }
+        }
+
+        private static string ReadLastCrashLine()
+        {
+            try
+            {
+                string logPath = GetCrashLogPath();
+                if (!File.Exists(logPath)) return "";
+                string[] lines = File.ReadAllLines(logPath);
+                return lines.Length > 0 ? lines[lines.Length - 1] : "";
+            }
+            catch { return ""; }
+        }
+
+        private static void CleanupAndStop()
+        {
+            if (isExiting) return;
+            isExiting = true;
+
+            try { if (listener != null && listener.IsListening) listener.Stop(); } catch { }
+            try { if (listener != null) listener.Close(); } catch { }
+            listener = null;
+
+            try
+            {
+                if (trayIcon != null)
+                {
+                    trayIcon.Visible = false;
+                    trayIcon.Dispose();
+                    trayIcon = null;
+                }
+            }
+            catch { }
+
+            if (trayIconHandle != IntPtr.Zero)
+            {
+                try { DestroyIcon(trayIconHandle); } catch { }
+                trayIconHandle = IntPtr.Zero;
+            }
+
+            try { if (showWindowEvent != null) { showWindowEvent.Set(); showWindowEvent.Close(); showWindowEvent = null; } } catch { }
+            try { if (singleInstanceMutex != null) { singleInstanceMutex.ReleaseMutex(); singleInstanceMutex.Close(); singleInstanceMutex = null; } } catch { }
+        }
 
         private static readonly HashSet<string> ProtectedSystemPackages = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -40,9 +126,11 @@ namespace CleanTV.Desktop
         [STAThread]
         static void Main(string[] args)
         {
-            // Global crash guards: catch unobserved thread/domain exceptions
+            // Global crash guards: log unobserved UI thread/domain exceptions instead of hanging or losing diagnostics
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-            AppDomain.CurrentDomain.UnhandledException += (s, e) => { };
+            Application.ThreadException += (s, e) => LogError("UIThread", e.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => LogError("AppDomain", e.ExceptionObject as Exception);
+            Application.ApplicationExit += (s, e) => CleanupAndStop();
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -67,6 +155,43 @@ namespace CleanTV.Desktop
                 }
             }
 
+            // Single-instance guard for interactive desktop launches (prevents port conflicts & modal hangs)
+            if (!isHeadless)
+            {
+                bool createdNew = false;
+                try
+                {
+                    singleInstanceMutex = new Mutex(true, @"Local\CleanTV_Desktop_Manager_v4", out createdNew);
+                    showWindowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\CleanTV_Desktop_Manager_Show");
+                }
+                catch (Exception ex)
+                {
+                    LogError("SingleInstance", ex);
+                    createdNew = true;
+                }
+
+                if (!createdNew)
+                {
+                    try { if (showWindowEvent != null) showWindowEvent.Set(); } catch { }
+                    return;
+                }
+
+                ThreadPool.QueueUserWorkItem(_ =>
+                {
+                    while (!isExiting && showWindowEvent != null)
+                    {
+                        try
+                        {
+                            if (showWindowEvent.WaitOne(1000) && !isExiting)
+                            {
+                                LaunchAppWindow();
+                            }
+                        }
+                        catch { break; }
+                    }
+                });
+            }
+
             // Resolve UI directory
             uiDir = Path.Combine(appDir, "ui");
             if (!Directory.Exists(uiDir))
@@ -88,7 +213,11 @@ namespace CleanTV.Desktop
             cachedAdbPath = ResolveAdb();
 
             // Start Embedded Web & API Server
-            StartHttpServer();
+            if (!StartHttpServer())
+            {
+                CleanupAndStop();
+                return;
+            }
 
             if (!isHeadless)
             {
@@ -100,6 +229,7 @@ namespace CleanTV.Desktop
             }
 
             Application.Run();
+            CleanupAndStop();
         }
 
         public static string GetBackupsDirectory()
@@ -193,50 +323,36 @@ namespace CleanTV.Desktop
                 using (var p = new Process())
                 {
                     p.StartInfo = psi;
-                    var stdoutSb = new StringBuilder();
-                    var stderrSb = new StringBuilder();
+                    string stdOut = "";
+                    string stdErr = "";
 
-                    using (var outputWaitHandle = new AutoResetEvent(false))
-                    using (var errorWaitHandle = new AutoResetEvent(false))
+                    p.Start();
+
+                    // Read stdout/stderr on dedicated background threads to avoid deadlocks and StringBuilder race conditions
+                    var outThread = new Thread(() =>
                     {
-                        p.OutputDataReceived += (sender, e) =>
-                        {
-                            if (e.Data == null)
-                            {
-                                try { outputWaitHandle.Set(); } catch { }
-                            }
-                            else
-                            {
-                                stdoutSb.AppendLine(e.Data);
-                            }
-                        };
-                        p.ErrorDataReceived += (sender, e) =>
-                        {
-                            if (e.Data == null)
-                            {
-                                try { errorWaitHandle.Set(); } catch { }
-                            }
-                            else
-                            {
-                                stderrSb.AppendLine(e.Data);
-                            }
-                        };
+                        try { stdOut = p.StandardOutput.ReadToEnd(); } catch { }
+                    }) { IsBackground = true };
+                    var errThread = new Thread(() =>
+                    {
+                        try { stdErr = p.StandardError.ReadToEnd(); } catch { }
+                    }) { IsBackground = true };
 
-                        p.Start();
-                        p.BeginOutputReadLine();
-                        p.BeginErrorReadLine();
+                    outThread.Start();
+                    errThread.Start();
 
-                        if (p.WaitForExit(timeoutMs) &&
-                            outputWaitHandle.WaitOne(Math.Min(timeoutMs, 2000)) &&
-                            errorWaitHandle.WaitOne(Math.Min(timeoutMs, 2000)))
-                        {
-                            return new AdbResult { ExitCode = p.ExitCode, StdOut = stdoutSb.ToString().TrimEnd(), StdErr = stderrSb.ToString().TrimEnd() };
-                        }
-                        else
-                        {
-                            try { p.Kill(); } catch { }
-                            return new AdbResult { ExitCode = -2, StdOut = stdoutSb.ToString().TrimEnd(), StdErr = "Timeout after " + (timeoutMs / 1000) + "s" };
-                        }
+                    if (p.WaitForExit(timeoutMs))
+                    {
+                        outThread.Join(1500);
+                        errThread.Join(1500);
+                        return new AdbResult { ExitCode = p.ExitCode, StdOut = (stdOut ?? "").TrimEnd(), StdErr = (stdErr ?? "").TrimEnd() };
+                    }
+                    else
+                    {
+                        try { if (!p.HasExited) { p.Kill(); p.WaitForExit(500); } } catch { }
+                        outThread.Join(200);
+                        errThread.Join(200);
+                        return new AdbResult { ExitCode = -2, StdOut = (stdOut ?? "").TrimEnd(), StdErr = "Timeout after " + (timeoutMs / 1000) + "s" };
                     }
                 }
             }
@@ -246,39 +362,46 @@ namespace CleanTV.Desktop
             }
         }
 
-        private static void StartHttpServer()
+        private static bool StartHttpServer()
         {
-            try
+            Exception lastEx = null;
+            for (int port = DEFAULT_PORT; port <= MAX_PORT_FALLBACK; port++)
             {
-                listener = new HttpListener();
-                listener.Prefixes.Add("http://127.0.0.1:" + PORT + "/");
-                listener.Prefixes.Add("http://localhost:" + PORT + "/");
-                listener.Start();
+                try
+                {
+                    var candidate = new HttpListener();
+                    // Bind IPv4 loopback only — avoids localhost IPv6/HTTP.SYS prefix issues on ARM64 & locked-down PCs
+                    candidate.Prefixes.Add("http://127.0.0.1:" + port + "/");
+                    candidate.Start();
+                    listener = candidate;
+                    activePort = port;
 
-                ThreadPool.QueueUserWorkItem(state =>
-                {
-                    while (listener != null && listener.IsListening)
+                    ThreadPool.QueueUserWorkItem(state =>
                     {
-                        try
+                        while (!isExiting && listener != null && listener.IsListening)
                         {
-                            var context = listener.GetContext();
-                            ThreadPool.QueueUserWorkItem(ctxObj => HandleRequest((HttpListenerContext)ctxObj), context);
+                            try
+                            {
+                                var context = listener.GetContext();
+                                ThreadPool.QueueUserWorkItem(ctxObj => HandleRequest((HttpListenerContext)ctxObj), context);
+                            }
+                            catch (Exception loopEx)
+                            {
+                                if (isExiting || listener == null || !listener.IsListening) break;
+                                LogError("HttpAccept", loopEx);
+                            }
                         }
-                        catch
-                        {
-                            if (listener == null || !listener.IsListening) break;
-                        }
-                    }
-                });
-            }
-            catch (Exception ex)
-            {
-                if (!isHeadless)
+                    });
+                    return true;
+                }
+                catch (Exception ex)
                 {
-                    MessageBox.Show("Could not start local server on port " + PORT + ":\n" + ex.Message,
-                        "CleanTV Server Notice", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    lastEx = ex;
                 }
             }
+
+            LogError("StartHttpServer", lastEx ?? new InvalidOperationException("No free loopback port available."));
+            return false;
         }
 
         private static void HandleRequest(HttpListenerContext context)
@@ -303,7 +426,7 @@ namespace CleanTV.Desktop
                     origin.StartsWith("http://127.0.0.1:", StringComparison.OrdinalIgnoreCase) ||
                     origin.StartsWith("http://localhost:", StringComparison.OrdinalIgnoreCase))
                 {
-                    res.AddHeader("Access-Control-Allow-Origin", string.IsNullOrEmpty(origin) ? "http://127.0.0.1:" + PORT : origin);
+                    res.AddHeader("Access-Control-Allow-Origin", string.IsNullOrEmpty(origin) ? "http://127.0.0.1:" + activePort : origin);
                 }
                 else
                 {
@@ -495,7 +618,14 @@ namespace CleanTV.Desktop
             string jsonResponse = "{\"status\":\"ok\"}";
             int statusCode = 200;
 
-            if (endpoint == "/api/adb-status")
+            if (endpoint == "/api/health")
+            {
+                int uptimeSec = (int)Math.Max(0, (DateTime.UtcNow - startedAtUtc).TotalSeconds);
+                bool adbFound = !string.IsNullOrEmpty(cachedAdbPath ?? ResolveAdb());
+                jsonResponse = string.Format("{{\"status\":\"ok\",\"version\":{0},\"uptimeSec\":{1},\"activePort\":{2},\"adbFound\":{3},\"lastError\":{4}}}",
+                    ToJsonString(APP_VERSION), uptimeSec, activePort, adbFound ? "true" : "false", ToJsonString(ReadLastCrashLine()));
+            }
+            else if (endpoint == "/api/adb-status")
             {
                 cachedAdbPath = ResolveAdb();
                 bool found = !string.IsNullOrEmpty(cachedAdbPath);
@@ -508,31 +638,44 @@ namespace CleanTV.Desktop
             }
             else if (endpoint == "/api/connect")
             {
-                var connectResult = RunAdb("connect " + device, 10000);
+                var connectResult = RunAdb("connect " + device, 8000);
                 string outCombined = connectResult.Combined;
                 bool isConnectedOutput = outCombined.IndexOf("connected to", StringComparison.OrdinalIgnoreCase) >= 0 ||
                                          outCombined.IndexOf("already connected", StringComparison.OrdinalIgnoreCase) >= 0;
+                bool clearlyFailed = connectResult.ExitCode == -2 ||
+                                     outCombined.IndexOf("cannot connect", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                     outCombined.IndexOf("failed to connect", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                     outCombined.IndexOf("unable to connect", StringComparison.OrdinalIgnoreCase) >= 0;
 
-                // Verify with get-state
-                var stateResult = RunAdb("-s " + device + " get-state", 4000);
-                string state = (stateResult.StdOut ?? "").Trim();
-                bool isDevice = state.Equals("device", StringComparison.OrdinalIgnoreCase);
-
-                if ((isConnectedOutput && isDevice) || isDevice)
-                {
-                    jsonResponse = string.Format("{{\"status\":\"ok\",\"connected\":true,\"device\":{0},\"output\":{1}}}",
-                        ToJsonString(device), ToJsonString(outCombined));
-                }
-                else if (state.Equals("unauthorized", StringComparison.OrdinalIgnoreCase))
+                if (clearlyFailed && !isConnectedOutput)
                 {
                     statusCode = 400;
-                    jsonResponse = string.Format("{{\"status\":\"error\",\"connected\":false,\"message\":\"Device unauthorized. Look at TV screen and accept USB Debugging prompt.\"}}");
+                    string errMsg = string.IsNullOrEmpty(outCombined) ? "Connection timed out for " + device : outCombined;
+                    jsonResponse = string.Format("{{\"status\":\"error\",\"connected\":false,\"message\":{0}}}", ToJsonString(errMsg));
                 }
                 else
                 {
-                    statusCode = 400;
-                    string errMsg = string.IsNullOrEmpty(outCombined) ? "Unable to connect to " + device : outCombined;
-                    jsonResponse = string.Format("{{\"status\":\"error\",\"connected\":false,\"message\":{0}}}", ToJsonString(errMsg));
+                    // Verify with get-state
+                    var stateResult = RunAdb("-s " + device + " get-state", 4000);
+                    string state = (stateResult.StdOut ?? "").Trim();
+                    bool isDevice = state.Equals("device", StringComparison.OrdinalIgnoreCase);
+
+                    if ((isConnectedOutput && isDevice) || isDevice)
+                    {
+                        jsonResponse = string.Format("{{\"status\":\"ok\",\"connected\":true,\"device\":{0},\"output\":{1}}}",
+                            ToJsonString(device), ToJsonString(outCombined));
+                    }
+                    else if (state.Equals("unauthorized", StringComparison.OrdinalIgnoreCase))
+                    {
+                        statusCode = 400;
+                        jsonResponse = string.Format("{{\"status\":\"error\",\"connected\":false,\"message\":\"Device unauthorized. Look at TV screen and accept USB Debugging prompt.\"}}");
+                    }
+                    else
+                    {
+                        statusCode = 400;
+                        string errMsg = string.IsNullOrEmpty(outCombined) ? "Unable to connect to " + device : outCombined;
+                        jsonResponse = string.Format("{{\"status\":\"error\",\"connected\":false,\"message\":{0}}}", ToJsonString(errMsg));
+                    }
                 }
             }
             else if (endpoint == "/api/check-state")
@@ -569,10 +712,12 @@ namespace CleanTV.Desktop
                 double totalGb = 0;
                 var memTotalMatch = Regex.Match(meminfo, @"MemTotal:\s+(\d+)");
                 var memAvailMatch = Regex.Match(meminfo, @"MemAvailable:\s+(\d+)");
-                if (memTotalMatch.Success && memAvailMatch.Success)
+                long totalKb, availKb;
+                if (memTotalMatch.Success && memAvailMatch.Success &&
+                    long.TryParse(memTotalMatch.Groups[1].Value, out totalKb) &&
+                    long.TryParse(memAvailMatch.Groups[1].Value, out availKb) &&
+                    totalKb > 0)
                 {
-                    long totalKb = long.Parse(memTotalMatch.Groups[1].Value);
-                    long availKb = long.Parse(memAvailMatch.Groups[1].Value);
                     totalGb = Math.Round(totalKb / 1048576.0, 1);
                     freeGb = Math.Round(availKb / 1048576.0, 1);
                     memStr = freeGb + " GB Free / " + totalGb + " GB Total";
@@ -581,7 +726,7 @@ namespace CleanTV.Desktop
                 // Launcher info
                 string activeHome = GetActiveHomePackage(device);
                 string launcherState = (!string.IsNullOrEmpty(activeHome) && activeHome.Equals("com.gathin.tvhome", StringComparison.OrdinalIgnoreCase))
-                    ? "CleanTV Home v4.0 Active"
+                    ? "CleanTV Home v4.2 Active"
                     : (string.IsNullOrEmpty(activeHome) ? "Stock Launcher Active" : activeHome + " Active");
 
                 jsonResponse = string.Format("{{\"status\":\"ok\",\"device\":{0},\"brand\":{1},\"model\":{2},\"androidVersion\":{3},\"manufacturer\":{4},\"memory\":{5},\"freeGb\":{6},\"totalGb\":{7},\"launcherState\":{8},\"activeHome\":{9}}}",
@@ -769,6 +914,21 @@ namespace CleanTV.Desktop
 
                     jsonResponse = string.Format("{{\"status\":\"ok\",\"preset\":{0},\"total\":{1},\"disabled\":{2},\"skipped\":{3},\"failed\":{4},\"backupDir\":{5},\"results\":[{6}]}}",
                         ToJsonString(preset), packagesToDisable.Count, disabledCount, skippedCount, failedCount, ToJsonString(backupDir), string.Join(",", resultsList.ToArray()));
+                }
+            }
+            else if (endpoint == "/api/backup")
+            {
+                try
+                {
+                    string backupDir = CreateBackup(device);
+                    jsonResponse = string.Format("{{\"status\":\"ok\",\"backupDir\":{0},\"message\":\"Safety restore point created successfully.\"}}",
+                        ToJsonString(backupDir));
+                }
+                catch (Exception ex)
+                {
+                    statusCode = 500;
+                    jsonResponse = string.Format("{{\"status\":\"error\",\"message\":{0}}}",
+                        ToJsonString("Failed to create restore point: " + ex.Message));
                 }
             }
             else if (endpoint == "/api/restore")
@@ -1236,9 +1396,19 @@ namespace CleanTV.Desktop
                     string licJson = string.Format("{{\"tier\":\"pro\",\"isPro\":true,\"key\":{0},\"plan\":{1},\"activatedAt\":{2},\"source\":{3},\"verified\":true,\"signature\":{4}}}",
                         ToJsonString(validKey), ToJsonString(plan), ToJsonString(activatedAt), ToJsonString(source), ToJsonString(sig));
 
-                    File.WriteAllText(licFile, licJson);
-                    jsonResponse = string.Format("{{\"status\":\"ok\",\"success\":true,\"tier\":\"pro\",\"isPro\":true,\"key\":{0},\"plan\":{1},\"message\":\"CleanTV Pro Lifetime activated successfully!\"}}",
-                        ToJsonString(validKey), ToJsonString(plan));
+                    try
+                    {
+                        File.WriteAllText(licFile, licJson);
+                        jsonResponse = string.Format("{{\"status\":\"ok\",\"success\":true,\"tier\":\"pro\",\"isPro\":true,\"key\":{0},\"plan\":{1},\"message\":\"CleanTV Pro activated successfully!\"}}",
+                            ToJsonString(validKey), ToJsonString(plan));
+                    }
+                    catch (Exception ex)
+                    {
+                        LogError("LicenseWrite", ex);
+                        statusCode = 500;
+                        jsonResponse = string.Format("{{\"status\":\"error\",\"message\":{0}}}",
+                            ToJsonString("Could not save license file locally: " + ex.Message));
+                    }
                 }
             }
             else if (endpoint == "/api/license/restore")
@@ -1276,7 +1446,19 @@ namespace CleanTV.Desktop
                 string licJson = string.Format("{{\"tier\":\"pro\",\"isPro\":true,\"key\":{0},\"plan\":{1},\"activatedAt\":{2},\"source\":{3},\"verified\":true,\"signature\":{4}}}",
                     ToJsonString(generatedKey), ToJsonString(validPlan), ToJsonString(activatedAt), ToJsonString(source), ToJsonString(sig));
 
-                File.WriteAllText(licFile, licJson);
+                try
+                {
+                    File.WriteAllText(licFile, licJson);
+                }
+                catch (Exception ex)
+                {
+                    LogError("CheckoutLicenseWrite", ex);
+                    statusCode = 500;
+                    jsonResponse = string.Format("{{\"status\":\"error\",\"message\":{0}}}",
+                        ToJsonString("Could not save license file locally: " + ex.Message));
+                    SendResponse(res, statusCode, jsonResponse);
+                    return;
+                }
 
                 bool tvSynced = false;
                 if (!string.IsNullOrEmpty(targetDev) && !targetDev.Contains("mock") && !targetDev.Contains("test"))
@@ -1289,7 +1471,9 @@ namespace CleanTV.Desktop
                     catch { }
                 }
 
-                string txId = "MS-ORD-" + DateTime.UtcNow.Ticks.ToString("X").Substring(6, 6) + "-" + new Random().Next(1000, 9999).ToString();
+                string tickHex = DateTime.UtcNow.Ticks.ToString("X");
+                string tickPart = tickHex.Length >= 12 ? tickHex.Substring(6, 6) : tickHex;
+                string txId = "MS-ORD-" + tickPart + "-" + new Random().Next(1000, 9999).ToString();
 
                 jsonResponse = string.Format("{{\"status\":\"ok\",\"success\":true,\"tier\":\"pro\",\"isPro\":true,\"transactionId\":{0},\"key\":{1},\"plan\":{2},\"tvActivated\":{3},\"message\":{4}}}",
                     ToJsonString(txId), ToJsonString(generatedKey), ToJsonString(validPlan), tvSynced ? "true" : "false",
@@ -1754,73 +1938,88 @@ namespace CleanTV.Desktop
             {
                 var candidateIps = new List<string>();
 
-                // Check ARP cache
-                var arpProc = new Process();
-                arpProc.StartInfo.FileName = "arp";
-                arpProc.StartInfo.Arguments = "-a";
-                arpProc.StartInfo.UseShellExecute = false;
-                arpProc.StartInfo.RedirectStandardOutput = true;
-                arpProc.StartInfo.CreateNoWindow = true;
-                arpProc.Start();
-                string arpOut = arpProc.StandardOutput.ReadToEnd();
-                arpProc.WaitForExit(2000);
+                // Check ARP cache with bounded timeout & proper handle disposal
+                string arpOut = "";
+                using (var arpProc = new Process())
+                {
+                    arpProc.StartInfo.FileName = "arp";
+                    arpProc.StartInfo.Arguments = "-a";
+                    arpProc.StartInfo.UseShellExecute = false;
+                    arpProc.StartInfo.RedirectStandardOutput = true;
+                    arpProc.StartInfo.CreateNoWindow = true;
+                    arpProc.Start();
+                    var arpReader = new Thread(() =>
+                    {
+                        try { arpOut = arpProc.StandardOutput.ReadToEnd(); } catch { }
+                    }) { IsBackground = true };
+                    arpReader.Start();
+                    if (!arpProc.WaitForExit(2000))
+                    {
+                        try { if (!arpProc.HasExited) arpProc.Kill(); } catch { }
+                    }
+                    arpReader.Join(500);
+                }
 
-                var arpMatches = Regex.Matches(arpOut, @"\b(192\.168\.\d+\.\d+)\b");
+                var arpMatches = Regex.Matches(arpOut ?? "", @"\b(192\.168\.\d+\.\d+)\b");
                 foreach (Match m in arpMatches)
                 {
                     string candidate = m.Groups[1].Value;
                     if (!candidate.EndsWith(".1") && !candidate.EndsWith(".255") && !candidateIps.Contains(candidate) && !seenSerials.Contains(candidate))
                     {
                         candidateIps.Add(candidate);
+                        if (candidateIps.Count >= 48) break;
                     }
                 }
 
-                // Parallel socket probe on port 5555
-                var threads = new List<Thread>();
+                // Bounded parallel socket probe on port 5555 (max 16 concurrent)
                 var lockObj = new object();
-                foreach (string ip in candidateIps)
+                using (var throttle = new SemaphoreSlim(16))
+                using (var done = new CountdownEvent(candidateIps.Count == 0 ? 1 : candidateIps.Count))
                 {
-                    string targetIp = ip;
-                    var th = new Thread(() =>
+                    if (candidateIps.Count == 0) done.Signal();
+                    foreach (string ip in candidateIps)
                     {
-                        try
+                        string targetIp = ip;
+                        ThreadPool.QueueUserWorkItem(_ =>
                         {
-                            using (var client = new TcpClient())
+                            bool acquired = false;
+                            try
                             {
-                                var ar = client.BeginConnect(targetIp, 5555, null, null);
-                                bool success = ar.AsyncWaitHandle.WaitOne(350, false);
-                                if (success && client.Connected)
+                                acquired = throttle.Wait(900);
+                                if (!acquired) return;
+                                using (var client = new TcpClient())
                                 {
-                                    client.EndConnect(ar);
-                                    lock (lockObj)
+                                    var ar = client.BeginConnect(targetIp, 5555, null, null);
+                                    bool success = ar.AsyncWaitHandle.WaitOne(350, false);
+                                    if (success && client.Connected)
                                     {
-                                        string name = "Android TV (" + targetIp + ")";
-                                        list.Add(new DiscoveredDevice
+                                        client.EndConnect(ar);
+                                        lock (lockObj)
                                         {
-                                            Serial = targetIp + ":5555",
-                                            State = "ready",
-                                            Name = name,
-                                            Type = "tv",
-                                            Ip = targetIp,
-                                            Port = "5555",
-                                            Info = "Wi-Fi LAN"
-                                        });
+                                            string name = "Android TV (" + targetIp + ")";
+                                            list.Add(new DiscoveredDevice
+                                            {
+                                                Serial = targetIp + ":5555",
+                                                State = "ready",
+                                                Name = name,
+                                                Type = "tv",
+                                                Ip = targetIp,
+                                                Port = "5555",
+                                                Info = "Wi-Fi LAN"
+                                            });
+                                        }
                                     }
                                 }
                             }
-                        }
-                        catch { }
-                    });
-                    th.IsBackground = true;
-                    th.Start();
-                    threads.Add(th);
-                }
-                var sw = System.Diagnostics.Stopwatch.StartNew();
-                foreach (var th in threads)
-                {
-                    int remaining = 800 - (int)sw.ElapsedMilliseconds;
-                    if (remaining <= 0) break;
-                    th.Join(remaining);
+                            catch { }
+                            finally
+                            {
+                                if (acquired) { try { throttle.Release(); } catch { } }
+                                try { done.Signal(); } catch { }
+                            }
+                        });
+                    }
+                    done.Wait(1200);
                 }
             }
             catch { }
@@ -1960,7 +2159,8 @@ namespace CleanTV.Desktop
                 {
                     using (var bmp = new Bitmap(iconPath))
                     {
-                        trayIcon.Icon = Icon.FromHandle(bmp.GetHicon());
+                        trayIconHandle = bmp.GetHicon();
+                        trayIcon.Icon = Icon.FromHandle(trayIconHandle);
                     }
                 }
                 else
@@ -1968,21 +2168,17 @@ namespace CleanTV.Desktop
                     trayIcon.Icon = SystemIcons.Application;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                LogError("SetupTray", ex);
                 trayIcon.Icon = SystemIcons.Application;
             }
 
             var menu = new ContextMenuStrip();
             menu.Items.Add("Open CleanTV Manager", null, (s, e) => LaunchAppWindow());
             menu.Items.Add("-");
-            menu.Items.Add("Connect Local Device (127.0.0.1:5555)", null, (s, e) => {
-                ThreadPool.QueueUserWorkItem(_ => RunAdb("connect 127.0.0.1:5555"));
-            });
-            menu.Items.Add("-");
             menu.Items.Add("Exit", null, (s, e) => {
-                trayIcon.Visible = false;
-                try { if (listener != null) listener.Stop(); } catch {}
+                CleanupAndStop();
                 Application.Exit();
             });
 
@@ -1991,9 +2187,17 @@ namespace CleanTV.Desktop
             trayIcon.Visible = true;
         }
 
+        private static string GetWebProfileDirectory()
+        {
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string dir = Path.Combine(localApp, "CleanTV", "WebProfile");
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+            return dir;
+        }
+
         public static void LaunchAppWindow()
         {
-            string url = "http://127.0.0.1:" + PORT + "/index.html";
+            string url = "http://127.0.0.1:" + activePort + "/index.html";
 
             string[] possibleEdgePaths = new string[]
             {
@@ -2011,25 +2215,43 @@ namespace CleanTV.Desktop
                         {
                             return;
                         }
-                        edgeProcess = Process.Start(new ProcessStartInfo
+                        string profileDir = GetWebProfileDirectory();
+                        edgeStartedAtUtc = DateTime.UtcNow;
+                        var proc = new Process();
+                        proc.StartInfo = new ProcessStartInfo
                         {
                             FileName = edgePath,
-                            Arguments = "--app=\"" + url + "\" --window-size=1120,780 --user-data-dir=\"" + Path.Combine(Path.GetTempPath(), "CleanTV_EdgeProfile") + "\"",
-                            UseShellExecute = true
-                        });
+                            Arguments = "--app=\"" + url + "\" --window-size=1180,800 --user-data-dir=\"" + profileDir + "\" --no-first-run --no-default-browser-check --disable-background-networking --disable-sync --disable-extensions --disable-component-update --disable-features=Translate,msEdgeSidebarV2,OptimizationHints",
+                            UseShellExecute = false
+                        };
+                        proc.EnableRaisingEvents = true;
+                        proc.Exited += (s, e) =>
+                        {
+                            // Exit cleanly once the user closes the dedicated CleanTV window instead of idling as a zombie process
+                            if (!isExiting && !isHeadless && (DateTime.UtcNow - edgeStartedAtUtc).TotalSeconds >= 4.0)
+                            {
+                                CleanupAndStop();
+                                try { Application.Exit(); } catch { Environment.Exit(0); }
+                            }
+                        };
+                        proc.Start();
+                        edgeProcess = proc;
                         return;
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        LogError("LaunchEdge", ex);
+                    }
                 }
             }
 
             try
             {
-                Process.Start(url);
+                Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Could not open browser for CleanTV UI: " + ex.Message);
+                LogError("LaunchBrowser", ex);
             }
         }
     }

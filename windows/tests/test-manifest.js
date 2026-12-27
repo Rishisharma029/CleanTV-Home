@@ -5,7 +5,7 @@ const path = require('path');
 const WINDOWS_DIR = path.resolve(__dirname, '..');
 const ROOT_DIR    = path.resolve(__dirname, '..', '..');
 const MANIFEST_PATH = path.join(WINDOWS_DIR, 'AppxManifest.xml');
-const DIST_MSIX     = path.join(WINDOWS_DIR, 'dist', 'CleanTV-Desktop-Manager-v4.2.0.msix');
+const DIST_MSIX     = path.join(WINDOWS_DIR, 'dist', 'CleanTV-Desktop-Manager-v4.3.0.msix');
 const PRESETS_DIR   = path.join(ROOT_DIR, 'presets');
 
 console.log('[TEST] Starting Windows MSIX, Manifest & Preset Validation...\n');
@@ -31,7 +31,7 @@ assert(manifestContent.includes('<Identity Name="RishiSharma.CleanTV"'), 'Identi
 assert(manifestContent.includes('Publisher="CN=4C22920B-E5FC-4E8E-BFF1-7F166D6008F2"'), 'Publisher is official Microsoft Store ID CN=4C22920B-E5FC-4E8E-BFF1-7F166D6008F2');
 assert(manifestContent.includes('<PublisherDisplayName>Rishi Sharma</PublisherDisplayName>'), 'PublisherDisplayName is Rishi Sharma');
 assert(manifestContent.includes('<DisplayName>CleanTV</DisplayName>'), 'DisplayName matches reserved Store name CleanTV');
-assert(manifestContent.includes('Version="4.2.0.0"'), 'Package Version is 4.2.0.0');
+assert(manifestContent.includes('Version="4.3.0.0"'), 'Package Version is 4.3.0.0');
 assert(manifestContent.includes('ProcessorArchitecture="x64"'), 'ProcessorArchitecture is x64');
 
 // 3. Executable and EntryPoint
@@ -86,6 +86,20 @@ assert(uiHtml.includes('id="page-plans"'), 'windows/ui/index.html contains page-
 assert(uiHtml.includes('id="plansComparisonMatrix"'), 'windows/ui/index.html contains full benefits comparison matrix');
 assert(uiHtml.includes('9NDPHQ4LM9W7') && uiHtml.includes('9N9KZQBGRXTV'), 'Plans page contains real Microsoft Store add-on IDs');
 assert(uiHtml === srcUiHtml, 'windows/ui/index.html and windows/src/ui/index.html are synced');
+
+// 6d. Stability, hang-fix & conversion hardening checks
+const uiAppJs = fs.readFileSync(path.join(WINDOWS_DIR, 'ui', 'app.js'), 'utf8');
+const srcUiAppJs = fs.readFileSync(path.join(WINDOWS_DIR, 'src', 'ui', 'app.js'), 'utf8');
+const programCs = fs.readFileSync(path.join(WINDOWS_DIR, 'src', 'Program.cs'), 'utf8');
+assert(uiAppJs === srcUiAppJs, 'windows/ui/app.js and windows/src/ui/app.js are synced');
+assert(!uiAppJs.includes('Auto-connect to emulator if running'), 'app.js no longer auto-connects to 127.0.0.1:5555 on startup');
+assert(uiAppJs.includes('AbortController'), 'app.js uses AbortController fetch timeouts');
+assert(uiAppJs.includes('res.androidVersion') && uiAppJs.includes('res.memory'), 'app.js reads correct /api/device-info fields');
+assert(uiHtml.includes('ms-windows-store://review/?ProductId=9P80WTF1HDSP'), 'UI includes Microsoft Store review link');
+assert(programCs.includes('Local\\CleanTV_Desktop_Manager_v4'), 'Program.cs enforces single-instance Mutex');
+assert(programCs.includes('Application.ThreadException'), 'Program.cs logs UI ThreadException crashes');
+assert(programCs.includes('DestroyIcon'), 'Program.cs frees tray GDI icon handle via DestroyIcon');
+assert(programCs.includes('/api/health') && programCs.includes('/api/backup'), 'Program.cs exposes /api/health and /api/backup');
 
 // 7. Preset files: all 7 expected presets must exist and be non-empty
 const requiredPresets = [

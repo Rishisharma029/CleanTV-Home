@@ -18,7 +18,7 @@
           </svg>
         </div>
         <span class="brand-text">CleanTV</span>
-        <span class="brand-version">v4.2.0</span>
+        <span class="brand-version">v4.3.0</span>
       </div>
 
       <div class="titlebar-center">
@@ -35,9 +35,9 @@
       </div>
 
       <div class="titlebar-right">
-        <div class="tier-status-pill" id="titlebarProPill" title="CleanTV Pro Status">
+        <div class="tier-status-pill" id="titlebarProPill" title="CleanTV Pro Status — Click to Compare Plans">
           <span>👑</span>
-          <span id="titlebarProLabel">Pro Lifetime</span>
+          <span id="titlebarProLabel">Free Tier</span>
         </div>
 
         <button class="titlebar-btn-icon" id="btnTitlebarRefresh" title="Refresh Connection">
@@ -124,7 +124,7 @@
         <div class="rail-footer-profile">
           <div class="footer-profile-header">
             <span class="profile-brand-text">CleanTV Pro</span>
-            <span class="profile-status-text" id="railProStatus">Active</span>
+            <span class="profile-status-text" id="railProStatus">Upgrade to Pro</span>
           </div>
           <button class="btn-profile-license" id="btnRailEnterKey">Enter License Key</button>
         </div>
@@ -157,12 +157,18 @@
                 <input type="text" id="inputTargetIp" class="input-dark" placeholder="192.168.1.100" style="width: 160px;">
                 <span style="color: var(--text-muted); font-family: var(--font-mono);">:</span>
                 <input type="text" id="inputTargetPort" class="input-dark" placeholder="5555" value="5555" style="width: 65px;">
-                <button class="btn btn-primary" id="btnConnectAdb">Connect Device</button>
-                <button class="btn btn-secondary" id="btnDiscoverAdb">
+                <button class="btn btn-primary" id="btnDiscoverAdb">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                  Discover Devices
+                  Find My TV
                 </button>
-                <button class="btn btn-secondary" id="btnConnectEmu">Connect Emulator</button>
+                <button class="btn btn-secondary" id="btnConnectAdb">Connect IP</button>
+                <button class="btn btn-secondary" id="btnConnectEmu">Emulator</button>
+              </div>
+
+              <div class="onboarding-steps-strip" id="onboardingStepsStrip">
+                <div class="onboarding-step"><span class="onboarding-num">1</span><span>Enable <strong>Developer Options → ADB / Network Debugging</strong> on your TV</span></div>
+                <div class="onboarding-step"><span class="onboarding-num">2</span><span>Click <strong>Find My TV</strong> on the same Wi-Fi (or enter your TV IP above)</span></div>
+                <div class="onboarding-step"><span class="onboarding-num">3</span><span>Approve <strong>“Allow debugging”</strong> on your TV screen</span></div>
               </div>
             </div>
           </div>
@@ -211,18 +217,18 @@
                 <button class="btn btn-secondary btn-sm" id="btnTelemetryRefresh">Refresh</button>
               </div>
               <div>
-                <div class="data-row"><span class="data-key">Device Model</span><span class="data-val accent" id="tModel">Realme Smart TV 4K</span></div>
-                <div class="data-row"><span class="data-key">Manufacturer</span><span class="data-val" id="tMfr">realme</span></div>
-                <div class="data-row"><span class="data-key">Android Version</span><span class="data-val" id="tAndroid">Android 11 (API 30)</span></div>
-                <div class="data-row"><span class="data-key">ADB State</span><span class="data-val mint" id="tAdb">Online (Port 5555)</span></div>
-                <div class="data-row"><span class="data-key">Launcher Status</span><span class="data-val mint" id="tLauncher">Active & Running</span></div>
+                <div class="data-row"><span class="data-key">Device Model</span><span class="data-val accent" id="tModel">Waiting for TV...</span></div>
+                <div class="data-row"><span class="data-key">Manufacturer</span><span class="data-val" id="tMfr">—</span></div>
+                <div class="data-row"><span class="data-key">Android Version</span><span class="data-val" id="tAndroid">—</span></div>
+                <div class="data-row"><span class="data-key">ADB State</span><span class="data-val" id="tAdb">Ready to Connect</span></div>
+                <div class="data-row"><span class="data-key">Launcher Status</span><span class="data-val" id="tLauncher">—</span></div>
                 <div style="padding-top: 8px;">
                   <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);">
                     <span>RAM Distribution</span>
-                    <span id="tRamVal" style="font-family: var(--font-mono); color: var(--accent-secondary);">1.7 GB Free / 2.0 GB Total</span>
+                    <span id="tRamVal" style="font-family: var(--font-mono); color: var(--text-muted);">Connect TV to measure</span>
                   </div>
                   <div class="gauge-track">
-                    <div class="gauge-fill" id="tRamGauge" style="width: 85%;"></div>
+                    <div class="gauge-fill" id="tRamGauge" style="width: 0%;"></div>
                   </div>
                 </div>
               </div>
@@ -257,10 +263,10 @@
 
                 <div class="action-tile-btn" id="qaLaunchWebRemote">
                   <div style="display: flex; align-items: center; gap: 12px;">
-                    <div class="tile-icon-frame">🌐</div>
+                    <div class="tile-icon-frame">🎮</div>
                     <div>
-                      <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Open Web Remote</div>
-                      <div style="font-size: 11.5px; color: var(--text-muted);">Launch touch controller in browser window</div>
+                      <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Open Virtual Remote</div>
+                      <div style="font-size: 11.5px; color: var(--text-muted);">Launch tactile D-Pad controller with keyboard support</div>
                     </div>
                   </div>
                   <span style="color: var(--text-muted); font-size: 13px;">➔</span>
@@ -271,10 +277,10 @@
                     <div class="tile-icon-frame">🛡️</div>
                     <div>
                       <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Toggle Ad-Shield DNS</div>
-                      <div style="font-size: 11.5px; color: var(--text-muted);" id="qaAdShieldSub">AdGuard Private DNS (Active)</div>
+                      <div style="font-size: 11.5px; color: var(--text-muted);" id="qaAdShieldSub">AdGuard Private DNS (Pro Feature)</div>
                     </div>
                   </div>
-                  <span style="color: var(--accent-secondary); font-size: 11px; font-weight: 700;">ACTIVE</span>
+                  <span style="color: var(--text-muted); font-size: 11px; font-weight: 700;" id="qaAdShieldBadge">PRO</span>
                 </div>
               </div>
             </div>
@@ -362,9 +368,10 @@
                 <option value="realme" selected>Realme Smart TV (Anoki, Homwee, PONT)</option>
                 <option value="sony">Sony Bravia (Samba TV, Sony Select)</option>
                 <option value="xiaomi">Xiaomi / Mi TV (PatchWall, Analytics)</option>
-                <option value="oneplus">OnePlus TV (OxygenPlay, Services)</option>
-                <option value="firetv">Amazon Fire TV (Amazon Ads, Shopper)</option>
-                <option value="google">Google TV (Stock Launcher Sponsored Shelf)</option>
+                <option value="tcl">TCL Android TV (Partner Services, Telemetry)</option>
+                <option value="hisense">Hisense Smart TV (OEM Bloat &amp; Ads)</option>
+                <option value="google">Google TV (Sponsored Recommendations)</option>
+                <option value="generic">Generic Android TV (Safe Baseline)</option>
               </select>
             </div>
 
@@ -387,9 +394,14 @@
               <!-- Dynamically populated -->
             </div>
 
-            <div style="display: flex; gap: 10px; margin-top: 16px;">
-              <button class="btn btn-primary" id="btnDebloatRun">⚡ 1-Click Safe Debloat</button>
-              <button class="btn btn-secondary" id="btnDebloatRestore">🔄 Factory Restore All</button>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
+              <div style="display: flex; gap: 10px;">
+                <button class="btn btn-primary" id="btnDebloatRun">⚡ 1-Click Safe Debloat</button>
+                <button class="btn btn-secondary" id="btnDebloatRestore">🔄 Factory Restore All</button>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btnDebloatComparePlans" style="border-color: rgba(77, 226, 197, 0.45); color: var(--accent-secondary);">
+                👑 Unlock Pro ($5.19 / $6.99) →
+              </button>
             </div>
           </div>
         </section>
@@ -460,7 +472,7 @@
                 <button class="btn btn-secondary btn-sm" id="btnClearFeed">Clear Log</button>
               </div>
               <div class="remote-log-feed" id="feedLogs">
-                <span>[INIT] CleanTV Remote Bridge v4.0 active.</span>
+                <span>[INIT] CleanTV Remote Bridge v4.3 active.</span>
                 <span>[INFO] Ready for tactile input.</span>
               </div>
             </div>
@@ -598,19 +610,20 @@
 
           <div class="grid-two-columns">
             <div class="surface-card">
-              <div class="card-title-text" style="margin-bottom: 10px;">Socket Health</div>
-              <div class="data-row"><span class="data-key">ADB Host</span><span class="data-val">127.0.0.1:5037 (Local daemon)</span></div>
-              <div class="data-row"><span class="data-key">Bridge Target</span><span class="data-val accent" id="diagBridgeTarget">127.0.0.1:5555</span></div>
-              <div class="data-row"><span class="data-key">Ping Latency</span><span class="data-val mint" id="diagPingLatency">12 ms (Optimal)</span></div>
-              <div class="data-row"><span class="data-key">Packet Loss</span><span class="data-val mint">0.0%</span></div>
+              <div class="card-title-text" style="margin-bottom: 10px;">Socket &amp; Backend Health</div>
+              <div class="data-row"><span class="data-key">Desktop Backend</span><span class="data-val mint" id="diagBackendVersion">v4.3.0.0 (Healthy)</span></div>
+              <div class="data-row"><span class="data-key">Loopback Bridge</span><span class="data-val" id="diagActivePort">127.0.0.1:59822</span></div>
+              <div class="data-row"><span class="data-key">Bundled ADB</span><span class="data-val mint" id="diagAdbFound">Checking...</span></div>
+              <div class="data-row"><span class="data-key">Bridge Target</span><span class="data-val accent" id="diagBridgeTarget">Not connected</span></div>
+              <div class="data-row"><span class="data-key">Ping Latency</span><span class="data-val" id="diagPingLatency">—</span></div>
             </div>
 
             <div class="surface-card">
-              <div class="card-title-text" style="margin-bottom: 10px;">System Partitions</div>
-              <div class="data-row"><span class="data-key">/system</span><span class="data-val">Mounted Read-Only (Non-Rooted)</span></div>
-              <div class="data-row"><span class="data-key">/data</span><span class="data-val">Encrypted FBE</span></div>
-              <div class="data-row"><span class="data-key">SELinux State</span><span class="data-val mint">Enforcing</span></div>
-              <div class="data-row"><span class="data-key">OEM Adware Filter</span><span class="data-val mint">Active (14 Disabled)</span></div>
+              <div class="card-title-text" style="margin-bottom: 10px;">Safety &amp; Runtime</div>
+              <div class="data-row"><span class="data-key">Server Uptime</span><span class="data-val" id="diagUptime">—</span></div>
+              <div class="data-row"><span class="data-key">/system Access</span><span class="data-val">Read-Only (Non-Rooted Safe)</span></div>
+              <div class="data-row"><span class="data-key">Rollback Backups</span><span class="data-val mint">Local AppData Protected</span></div>
+              <div class="data-row"><span class="data-key">Last Crash Log</span><span class="data-val mint" id="diagLastError">None</span></div>
             </div>
           </div>
         </section>
@@ -657,13 +670,13 @@
 
           <div class="pro-aurora-card">
             <div>
-              <div style="font-size: 16px; font-weight: 600; color: var(--text-primary);">Lifetime Pro Plan Active</div>
-              <p style="font-size: 12.5px; color: var(--text-secondary); margin-top: 2px;">
-                Your license is cryptographically verified and bound to your Windows PC.
+              <div style="font-size: 16px; font-weight: 600; color: var(--text-primary);" id="proBannerTitle">CleanTV Free Tier</div>
+              <p style="font-size: 12.5px; color: var(--text-secondary); margin-top: 2px;" id="proBannerDesc">
+                Upgrade once to Pro Lifetime ($6.99 / ₹199) or Monthly ($5.19 / ₹94) to unlock Ad-Shield DNS, 150+ debloater presets, and Voice AI.
               </p>
             </div>
             <div style="display: flex; align-items: center; gap: 12px;">
-              <button class="btn btn-secondary btn-sm" id="btnProComparePlans">View All Plans &amp; Benefits</button>
+              <button class="btn btn-primary btn-sm" id="btnProComparePlans">View All Plans &amp; Benefits</button>
               <div style="font-size: 28px;">👑</div>
             </div>
           </div>
@@ -685,17 +698,17 @@
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <div class="card-title-text">System-Wide Ad-Shield DNS</div>
                 <div class="switch-chassis">
-                  <input type="checkbox" id="toggleAdGuardDns" class="switch-native" checked>
+                  <input type="checkbox" id="toggleAdGuardDns" class="switch-native">
                   <label for="toggleAdGuardDns" class="switch-groove"></label>
                 </div>
               </div>
 
               <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5;">
-                Enforces encrypted private DNS (<code>dns.adguard.com</code>) across your Android TV to eliminate sponsored video ads, telemetry tracking, and promotional rows.
+                Enforces encrypted private DNS (<code>dns.adguard-dns.com</code>) across your Android TV to eliminate banner ads, telemetry tracking, and promotional rows.
               </p>
 
-              <div style="margin-top: 14px; padding: 7px 10px; background: var(--success-subtle); border: 1px solid rgba(67, 217, 163, 0.25); border-radius: var(--radius-xs); font-size: 11.5px; color: var(--success); font-weight: 600;">
-                ✓ AdGuard Private DNS Active
+              <div id="adGuardStatusBadge" style="margin-top: 14px; padding: 7px 10px; background: var(--surface-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-xs); font-size: 11.5px; color: var(--text-secondary); font-weight: 600;">
+                Ad-Shield DNS ready — requires Pro plan
               </div>
             </div>
           </div>
@@ -720,14 +733,14 @@
           <!-- Current Active Status Banner -->
           <div class="pro-aurora-card" style="margin-top: 16px; margin-bottom: 20px;">
             <div style="display: flex; align-items: center; gap: 14px;">
-              <div style="font-size: 32px;" id="plansActiveIcon">👑</div>
+              <div style="font-size: 32px;" id="plansActiveIcon">📺</div>
               <div>
                 <div style="display: flex; align-items: center; gap: 10px;">
-                  <span style="font-size: 16px; font-weight: 700; color: var(--text-primary);" id="plansCurrentTierTitle">CleanTV Pro Lifetime</span>
-                  <span class="plan-badge-pill lifetime" id="plansCurrentTierPill" style="margin-bottom: 0;">ACTIVE</span>
+                  <span style="font-size: 16px; font-weight: 700; color: var(--text-primary);" id="plansCurrentTierTitle">CleanTV Free Tier</span>
+                  <span class="plan-badge-pill starter" id="plansCurrentTierPill" style="margin-bottom: 0;">STARTER</span>
                 </div>
                 <p style="font-size: 12.5px; color: var(--text-secondary); margin-top: 3px;" id="plansCurrentTierSubtitle">
-                  Your license key is cryptographically signed and bound to this device. Multi-device sync is enabled.
+                  Upgrade to Pro via Microsoft Store to unlock Ad-Shield DNS, deep debloater presets, and Voice AI.
                 </p>
               </div>
             </div>
@@ -745,9 +758,9 @@
               <div class="plan-desc">Essential bloat disabler, basic ad blocker, and remote control for daily TV viewing.</div>
               
               <div class="plan-price-wrap">
-                <span class="plan-price-currency">₹</span>
+                <span class="plan-price-currency">$</span>
                 <span class="plan-price-val">0</span>
-                <span class="plan-price-cadence">/ forever</span>
+                <span class="plan-price-cadence">/ forever (₹0 INR)</span>
               </div>
 
               <ul class="plan-feature-list">
@@ -771,22 +784,22 @@
               <div class="plan-desc">Full access to private encrypted Ad-Shield, deep debloater, and Voice AI on a flexible cycle.</div>
               
               <div class="plan-price-wrap">
-                <span class="plan-price-currency">₹</span>
-                <span class="plan-price-val">94</span>
-                <span class="plan-price-cadence">/ 30 days ($5.19 USD)</span>
+                <span class="plan-price-currency">$</span>
+                <span class="plan-price-val">5.19</span>
+                <span class="plan-price-cadence">/ 30 days (₹94 INR)</span>
               </div>
 
               <ul class="plan-feature-list">
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Everything in Free</strong></li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>System-Wide Private DNS Ad-Shield</strong></li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Complete 150+ OEM Debloater</strong> (Realme, Xiaomi, Sony, TCL)</li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Voice &amp; AI Neural Assistant</strong></li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Batch App Manager &amp; Deep Cache Wiper</strong></li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> Durable Microsoft Store Add-on (<code>9NDPHQ4LM9W7</code>)</li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>Everything in Free</strong></span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>System-Wide Private DNS Ad-Shield</strong></span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>Complete 150+ OEM Debloater</strong> (Realme, Xiaomi, Sony, TCL)</span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>Voice &amp; AI Neural Assistant</strong></span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>Batch App Manager &amp; Deep Cache Wiper</strong></span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span>Durable Microsoft Store Add-on (<code>9NDPHQ4LM9W7</code>)</span></li>
               </ul>
 
-              <button class="btn-buy-oneclick monthly" id="btnBuyPlanMonthly" data-plan="monthly" data-price="₹94" data-name="CleanTV Pro Monthly">
-                🛍️ 1-Click Buy with Microsoft Store (₹94)
+              <button class="btn-buy-oneclick monthly" id="btnBuyPlanMonthly" data-plan="monthly" data-price="$5.19 / ₹94" data-name="CleanTV Pro Monthly">
+                🛍️ 1-Click Buy with Microsoft Store ($5.19 / ₹94)
               </button>
               <div class="payment-methods-strip">Official Microsoft Store Durable Add-on (UPI · Cards · MS Account)</div>
             </div>
@@ -798,23 +811,23 @@
               <div class="plan-desc">Permanent lifetime ownership with zero recurring fees forever. Instant activation on TV and PC.</div>
               
               <div class="plan-price-wrap">
-                <span class="plan-price-currency">₹</span>
-                <span class="plan-price-val">199</span>
-                <span class="plan-price-cadence">/ one-time ($6.99 USD)</span>
+                <span class="plan-price-currency">$</span>
+                <span class="plan-price-val">6.99</span>
+                <span class="plan-price-cadence">/ one-time (₹199 INR · Pay once, save forever)</span>
               </div>
 
               <ul class="plan-feature-list">
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>EVERY SINGLE PRO FEATURE FOREVER</strong></li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Zero Monthly / Yearly Fees Forever</strong></li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Lifetime System-Wide Ad-Shield (TV &amp; PC)</strong></li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Full 150+ OEM Debloat with 1-Click Presets</strong></li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Unrestricted Voice &amp; AI Neural Assistant</strong></li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Multi-Device Entitlement</strong> (TV + Windows PC)</li>
-                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> Durable Microsoft Store Add-on (<code>9N9KZQBGRXTV</code>)</li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>EVERY SINGLE PRO FEATURE FOREVER</strong></span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>Zero Monthly / Yearly Fees Forever</strong></span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>Lifetime System-Wide Ad-Shield (TV &amp; PC)</strong></span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>Full 150+ OEM Debloat with 1-Click Presets</strong></span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>Unrestricted Voice &amp; AI Neural Assistant</strong></span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span><strong>Multi-Device Entitlement</strong> (TV + Windows PC)</span></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span><span>Durable Microsoft Store Add-on (<code>9N9KZQBGRXTV</code>)</span></li>
               </ul>
 
-              <button class="btn-buy-oneclick lifetime" id="btnBuyPlanLifetime" data-plan="lifetime" data-price="₹199" data-name="CleanTV Pro Lifetime">
-                🛍️ 1-Click Buy Lifetime with Microsoft Store (₹199)
+              <button class="btn-buy-oneclick lifetime" id="btnBuyPlanLifetime" data-plan="lifetime" data-price="$6.99 / ₹199" data-name="CleanTV Pro Lifetime">
+                🛍️ 1-Click Buy Lifetime with Microsoft Store ($6.99 / ₹199)
               </button>
               <div class="payment-methods-strip">Official Microsoft Store Durable In-App Purchase</div>
             </div>
@@ -872,9 +885,9 @@
             <div class="data-row">
               <div>
                 <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Auto-Connect on Startup</div>
-                <div style="font-size: 11.5px; color: var(--text-muted);">Automatically connect to the last known Android TV IP</div>
+                <div style="font-size: 11.5px; color: var(--text-muted);">Only auto-connect if a saved LAN TV IP is stored (prevents startup delay)</div>
               </div>
-              <input type="checkbox" id="cfgAutoConnect" checked style="width: 16px; height: 16px;">
+              <input type="checkbox" id="cfgAutoConnect" style="width: 16px; height: 16px;">
             </div>
 
             <div class="data-row">
@@ -891,6 +904,16 @@
                 <div style="font-size: 11.5px; color: var(--text-muted);">Visual palette and surface contrast</div>
               </div>
               <span class="data-val accent">Obsidian / Aurora (Default)</span>
+            </div>
+
+            <div class="data-row">
+              <div>
+                <div style="font-size: 13px; font-weight: 600; color: var(--text-primary);">Love CleanTV? Rate us on Microsoft Store</div>
+                <div style="font-size: 11.5px; color: var(--text-muted);">Your review helps other Android TV owners discover CleanTV</div>
+              </div>
+              <a class="btn btn-secondary btn-sm" id="btnRateStoreSettings" href="ms-windows-store://review/?ProductId=9P80WTF1HDSP" style="text-decoration: none;">
+                ★ Rate on Store
+              </a>
             </div>
           </div>
         </section>
@@ -912,9 +935,14 @@
 
       <input type="text" id="modalKeyInputField" class="input-dark" placeholder="CTV-PRO-XXXX-XXXX">
 
-      <div style="display: flex; justify-content: flex-end; gap: 8px;">
-        <button class="btn btn-secondary btn-sm" id="btnCancelKeyModal">Cancel</button>
-        <button class="btn btn-primary btn-sm" id="btnConfirmKeyModal">Activate License</button>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-secondary btn-sm" id="btnModalViewPlans" style="border-color: rgba(77, 226, 197, 0.45); color: var(--accent-secondary);">
+          View Plans ($5.19 / $6.99) →
+        </button>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary btn-sm" id="btnCancelKeyModal">Cancel</button>
+          <button class="btn btn-primary btn-sm" id="btnConfirmKeyModal">Activate License</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1031,8 +1059,6 @@
           Done & Enjoy CleanTV Pro
         </button>
       </div>
-    </div>
-  </div>
     </div>
   </div>
 

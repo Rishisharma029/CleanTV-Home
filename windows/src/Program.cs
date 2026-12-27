@@ -10,12 +10,380 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
+using Windows.Foundation;
+using Windows.Services.Store;
 
 namespace CleanTV.Desktop
 {
     static class Program
     {
-        private const string APP_VERSION = "4.3.0.0";
+        private const string APP_VERSION = "4.4.0.0";
+        private const string STORE_ID_MONTHLY = "9NDPHQ4LM9W7";
+        private const string STORE_ID_LIFETIME = "9N9KZQBGRXTV";
+        private const string OFFER_TOKEN_MONTHLY = "CleanTV.Pro.Monthly";
+        private const string OFFER_TOKEN_LIFETIME = "CleanTV.Pro.Lifetime";
+        private static readonly object storeCacheLock = new object();
+        private static DateTime storeCacheExpiresUtc = DateTime.MinValue;
+        private static bool storeCacheQueried = false;
+        private static bool storeCacheIsPro = false;
+        private static string storeCachePlan = "CleanTV Free";
+        private static string storeCacheStoreId = null;
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetCurrentPackageFullName(ref int packageFullNameLength, StringBuilder packageFullName);
+
+        [ComImport]
+        [Guid("3E68D4BD-7135-4D10-8018-9FB6D9F33FA1")]
+        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IInitializeWithWindow
+        {
+            void Initialize(IntPtr hwnd);
+        }
+
+        private static bool HasPackageIdentity()
+        {
+            try
+            {
+                int len = 0;
+                int res = GetCurrentPackageFullName(ref len, null);
+                // 15700 == APPMODEL_ERROR_NO_PACKAGE
+                return res != 15700;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void InvalidateStoreLicenseCache()
+        {
+            lock (storeCacheLock)
+            {
+                storeCacheExpiresUtc = DateTime.MinValue;
+                storeCacheQueried = false;
+            }
+        }
+
+        private static T WaitAsyncOp<T>(IAsyncOperation<T> op, int timeoutMs)
+        {
+            using (var done = new ManualResetEventSlim(false))
+            {
+                Exception callbackEx = null;
+                op.Completed = (info, status) =>
+                {
+                    try { done.Set(); } catch (Exception ex) { callbackEx = ex; }
+                };
+                if (!done.Wait(timeoutMs))
+                {
+                    try { op.Cancel(); } catch { }
+                    throw new TimeoutException("Microsoft Store operation timed out.");
+                }
+                if (callbackEx != null) throw callbackEx;
+                return op.GetResults();
+            }
+        }
+
+        private static bool TryExtractActiveStoreAddOn(StoreAppLicense appLicense, out string activeStoreId, out string activePlan)
+        {
+            activeStoreId = null;
+            activePlan = "CleanTV Free";
+            if (appLicense == null || appLicense.AddOnLicenses == null) return false;
+
+            bool hasMonthly = false;
+            foreach (var kv in appLicense.AddOnLicenses)
+            {
+                StoreLicense lic = kv.Value;
+                if (lic == null || !lic.IsActive) continue;
+                string keyId = kv.Key ?? "";
+                string skuId = lic.SkuStoreId ?? "";
+                string token = lic.InAppOfferToken ?? "";
+
+                if (keyId.StartsWith(STORE_ID_LIFETIME, StringComparison.OrdinalIgnoreCase) ||
+                    skuId.StartsWith(STORE_ID_LIFETIME, StringComparison.OrdinalIgnoreCase) ||
+                    token.Equals(OFFER_TOKEN_LIFETIME, StringComparison.OrdinalIgnoreCase))
+                {
+                    activeStoreId = STORE_ID_LIFETIME;
+                    activePlan = "CleanTV Pro Lifetime";
+                    return true;
+                }
+                if (keyId.StartsWith(STORE_ID_MONTHLY, StringComparison.OrdinalIgnoreCase) ||
+                    skuId.StartsWith(STORE_ID_MONTHLY, StringComparison.OrdinalIgnoreCase) ||
+                    token.Equals(OFFER_TOKEN_MONTHLY, StringComparison.OrdinalIgnoreCase))
+                {
+                    hasMonthly = true;
+                }
+            }
+
+            if (hasMonthly)
+            {
+                activeStoreId = STORE_ID_MONTHLY;
+                activePlan = "CleanTV Pro Monthly";
+                return true;
+            }
+            return false;
+        }
+
+        private static bool SaveVerifiedStoreEntitlement(string storeId, string plan)
+        {
+            try
+            {
+                string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                string licDir = Path.Combine(localApp, "CleanTV");
+                if (!Directory.Exists(licDir)) Directory.CreateDirectory(licDir);
+                string licFile = Path.Combine(licDir, "license.json");
+
+                string storeKey = "STORE-" + storeId;
+                string activatedAt = DateTime.UtcNow.ToString("o");
+                string sig = ComputeLicenseSignature("pro", storeKey, plan, activatedAt);
+                string licJson = string.Format("{{\"tier\":\"pro\",\"isPro\":true,\"key\":{0},\"plan\":{1},\"storeId\":{2},\"activatedAt\":{3},\"source\":\"store\",\"verifiedBy\":\"Windows.Services.Store.StoreContext\",\"verified\":true,\"signature\":{4}}}",
+                    ToJsonString(storeKey), ToJsonString(plan), ToJsonString(storeId), ToJsonString(activatedAt), ToJsonString(sig));
+                File.WriteAllText(licFile, licJson);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogError("StoreEntitlementSave", ex);
+                return false;
+            }
+        }
+
+        private static bool QueryStoreEntitlement(bool forceRefresh, out string activeStoreId, out string activePlan, out bool queriedStore)
+        {
+            activeStoreId = null;
+            activePlan = "CleanTV Free";
+            queriedStore = false;
+
+            if (!HasPackageIdentity()) return false;
+
+            lock (storeCacheLock)
+            {
+                if (!forceRefresh && DateTime.UtcNow < storeCacheExpiresUtc)
+                {
+                    queriedStore = storeCacheQueried;
+                    activeStoreId = storeCacheStoreId;
+                    activePlan = storeCachePlan;
+                    return storeCacheIsPro;
+                }
+            }
+
+            try
+            {
+                StoreContext ctx = StoreContext.GetDefault();
+                StoreAppLicense appLicense = WaitAsyncOp(ctx.GetAppLicenseAsync(), 10000);
+                bool isPro = TryExtractActiveStoreAddOn(appLicense, out activeStoreId, out activePlan);
+                queriedStore = true;
+
+                lock (storeCacheLock)
+                {
+                    storeCacheQueried = true;
+                    storeCacheIsPro = isPro;
+                    storeCacheStoreId = activeStoreId;
+                    storeCachePlan = activePlan;
+                    storeCacheExpiresUtc = DateTime.UtcNow.AddSeconds(20);
+                }
+
+                if (isPro)
+                {
+                    SaveVerifiedStoreEntitlement(activeStoreId, activePlan);
+                }
+                return isPro;
+            }
+            catch (Exception ex)
+            {
+                LogError("StoreLicenseQuery", ex);
+                return false;
+            }
+        }
+
+        private static bool ExecuteStorePurchase(string planType, out string code, out string storeId, out string plan, out string message, out int httpStatus, out bool alreadyOwned, out bool tvSynced, string targetDev)
+        {
+            bool isMonthly = planType != null && planType.ToLower().Contains("mon");
+            storeId = isMonthly ? STORE_ID_MONTHLY : STORE_ID_LIFETIME;
+            plan = isMonthly ? "CleanTV Pro Monthly" : "CleanTV Pro Lifetime";
+            code = "PURCHASE_NOT_COMPLETED";
+            message = "Purchase was not completed in the Microsoft Store.";
+            httpStatus = 402;
+            alreadyOwned = false;
+            tvSynced = false;
+
+            if (!HasPackageIdentity())
+            {
+                code = "STORE_UNAVAILABLE";
+                httpStatus = 503;
+                message = "Microsoft Store checkout requires CleanTV to be installed from the Microsoft Store. No license was activated.";
+                return false;
+            }
+
+            StorePurchaseResult purchaseResult = null;
+            Exception purchaseEx = null;
+            string requestedId = storeId;
+
+            var sta = new Thread(() =>
+            {
+                Form host = null;
+                try
+                {
+                    host = new Form
+                    {
+                        Width = 1,
+                        Height = 1,
+                        FormBorderStyle = FormBorderStyle.None,
+                        ShowInTaskbar = false,
+                        StartPosition = FormStartPosition.CenterScreen,
+                        Opacity = 0,
+                        TopMost = true
+                    };
+                    host.Load += (s, e) =>
+                    {
+                        try
+                        {
+                            StoreContext ctx = StoreContext.GetDefault();
+                            ((IInitializeWithWindow)(object)ctx).Initialize(host.Handle);
+                            var op = ctx.RequestPurchaseAsync(requestedId);
+
+                            var timeoutTimer = new System.Windows.Forms.Timer { Interval = 180000 };
+                            timeoutTimer.Tick += (ts, te) =>
+                            {
+                                timeoutTimer.Stop();
+                                try { op.Cancel(); } catch { }
+                                purchaseEx = new TimeoutException("Microsoft Store checkout timed out.");
+                                try { if (!host.IsDisposed) host.Close(); } catch { }
+                            };
+                            timeoutTimer.Start();
+
+                            op.Completed = (info, status) =>
+                            {
+                                try
+                                {
+                                    if (status == AsyncStatus.Completed)
+                                    {
+                                        purchaseResult = op.GetResults();
+                                    }
+                                    else if (status == AsyncStatus.Error)
+                                    {
+                                        purchaseEx = info.ErrorCode ?? new InvalidOperationException("Microsoft Store purchase failed.");
+                                    }
+                                    else
+                                    {
+                                        purchaseEx = new OperationCanceledException("Microsoft Store checkout was canceled.");
+                                    }
+                                }
+                                catch (Exception ex) { purchaseEx = ex; }
+                                try
+                                {
+                                    if (host != null && host.IsHandleCreated && !host.IsDisposed)
+                                    {
+                                        host.BeginInvoke((Action)(() =>
+                                        {
+                                            try { timeoutTimer.Stop(); timeoutTimer.Dispose(); } catch { }
+                                            try { if (!host.IsDisposed) host.Close(); } catch { }
+                                        }));
+                                    }
+                                }
+                                catch { }
+                            };
+                        }
+                        catch (Exception initEx)
+                        {
+                            purchaseEx = initEx;
+                            try { if (host != null && !host.IsDisposed) host.Close(); } catch { }
+                        }
+                    };
+                    Application.Run(host);
+                }
+                catch (Exception outerEx)
+                {
+                    purchaseEx = outerEx;
+                }
+                finally
+                {
+                    if (host != null) { try { host.Dispose(); } catch { } }
+                }
+            });
+            sta.SetApartmentState(ApartmentState.STA);
+            sta.IsBackground = true;
+            sta.Start();
+            if (!sta.Join(185000))
+            {
+                code = "STORE_TIMEOUT";
+                httpStatus = 504;
+                message = "Microsoft Store checkout timed out before finishing. Please try again.";
+                return false;
+            }
+
+            if (purchaseEx != null || purchaseResult == null)
+            {
+                LogError("StorePurchase", purchaseEx);
+                code = "STORE_ERROR";
+                httpStatus = 503;
+                message = purchaseEx != null
+                    ? "Microsoft Store checkout failed: " + purchaseEx.Message
+                    : "Microsoft Store did not return a purchase result.";
+                return false;
+            }
+
+            if (purchaseResult.Status == StorePurchaseStatus.Succeeded ||
+                purchaseResult.Status == StorePurchaseStatus.AlreadyPurchased)
+            {
+                alreadyOwned = purchaseResult.Status == StorePurchaseStatus.AlreadyPurchased;
+                InvalidateStoreLicenseCache();
+
+                string verifiedId, verifiedPlan;
+                bool queried;
+                bool verifiedActive = QueryStoreEntitlement(true, out verifiedId, out verifiedPlan, out queried);
+                if (verifiedActive)
+                {
+                    storeId = verifiedId;
+                    plan = verifiedPlan;
+                }
+                else
+                {
+                    // Store returned Succeeded/AlreadyPurchased synchronously; persist verified Store entitlement
+                    SaveVerifiedStoreEntitlement(storeId, plan);
+                }
+
+                // Sync to connected TV using an internal verified key (never returned to the browser UI)
+                if (!string.IsNullOrEmpty(targetDev) && !targetDev.Contains("mock") && !targetDev.Contains("test"))
+                {
+                    try
+                    {
+                        string internalPlan;
+                        string tvKey = GenerateLicenseKey(isMonthly ? "monthly" : "lifetime", out internalPlan);
+                        RunAdb("-s " + targetDev + " shell am start -n com.gathin.tvhome/.MainActivity --es activate_license " + tvKey, 4000);
+                        tvSynced = true;
+                    }
+                    catch { }
+                }
+
+                code = alreadyOwned ? "ALREADY_PURCHASED" : "SUCCEEDED";
+                httpStatus = 200;
+                message = alreadyOwned
+                    ? "Existing Microsoft Store ownership verified! " + plan + " is now active."
+                    : "Microsoft Store payment confirmed! " + plan + " is now active.";
+                return true;
+            }
+
+            if (purchaseResult.Status == StorePurchaseStatus.NotPurchased)
+            {
+                code = "NOT_PURCHASED";
+                httpStatus = 402;
+                message = "Purchase was not completed in the Microsoft Store. No charge was made and Pro features remain locked.";
+                return false;
+            }
+
+            if (purchaseResult.Status == StorePurchaseStatus.NetworkError)
+            {
+                code = "STORE_NETWORK_ERROR";
+                httpStatus = 503;
+                message = "Could not reach the Microsoft Store. Check your internet connection and try again.";
+                return false;
+            }
+
+            code = "STORE_SERVER_ERROR";
+            httpStatus = 503;
+            message = "Microsoft Store reported a server error. Please try again shortly.";
+            return false;
+        }
         private const int DEFAULT_PORT = 59822;
         private const int MAX_PORT_FALLBACK = 59830;
         private static int activePort = DEFAULT_PORT;
@@ -1358,19 +1726,23 @@ namespace CleanTV.Desktop
             {
                 string k, p, a;
                 bool isPro = GetVerifiedLicense(out k, out p, out a);
+                bool packaged = HasPackageIdentity();
                 if (isPro)
                 {
-                    jsonResponse = string.Format("{{\"status\":\"ok\",\"tier\":\"pro\",\"isPro\":true,\"key\":{0},\"plan\":{1},\"activatedAt\":{2},\"verified\":true}}",
-                        ToJsonString(k), ToJsonString(p), ToJsonString(a));
+                    jsonResponse = string.Format("{{\"status\":\"ok\",\"tier\":\"pro\",\"isPro\":true,\"key\":{0},\"plan\":{1},\"activatedAt\":{2},\"verified\":true,\"storeBacked\":true,\"packaged\":{3}}}",
+                        ToJsonString(k), ToJsonString(p), ToJsonString(a), packaged ? "true" : "false");
                 }
                 else
                 {
-                    jsonResponse = "{\"status\":\"ok\",\"tier\":\"free\",\"isPro\":false,\"key\":null,\"plan\":\"CleanTV Free\"}";
+                    jsonResponse = string.Format("{{\"status\":\"ok\",\"tier\":\"free\",\"isPro\":false,\"key\":null,\"plan\":\"CleanTV Free\",\"storeBacked\":true,\"packaged\":{0}}}",
+                        packaged ? "true" : "false");
                 }
             }
             else if (endpoint == "/api/license/config")
             {
-                jsonResponse = "{\"status\":\"ok\",\"monthlyPriceInr\":\"₹94\",\"monthlyPriceUsd\":\"$5.19\",\"lifetimePriceInr\":\"₹199\",\"lifetimePriceUsd\":\"$6.99\",\"introductoryPrice\":\"₹94\",\"regularPrice\":\"₹199\",\"currency\":\"INR\",\"appStoreId\":\"9P80WTF1HDSP\",\"monthlyStoreId\":\"9NDPHQ4LM9W7\",\"lifetimeStoreId\":\"9N9KZQBGRXTV\",\"storeProductId\":\"9N9KZQBGRXTV\",\"providers\":[\"Microsoft Store\"]}";
+                bool packaged = HasPackageIdentity();
+                jsonResponse = string.Format("{{\"status\":\"ok\",\"monthlyPriceInr\":\"₹94\",\"monthlyPriceUsd\":\"$5.19\",\"lifetimePriceInr\":\"₹199\",\"lifetimePriceUsd\":\"$6.99\",\"introductoryPrice\":\"₹94\",\"regularPrice\":\"₹199\",\"currency\":\"INR\",\"appStoreId\":\"9P80WTF1HDSP\",\"monthlyStoreId\":\"9NDPHQ4LM9W7\",\"lifetimeStoreId\":\"9N9KZQBGRXTV\",\"storeProductId\":\"9N9KZQBGRXTV\",\"storeBacked\":true,\"packaged\":{0},\"providers\":[\"Microsoft Store\"]}}",
+                    packaged ? "true" : "false");
             }
             else if (endpoint == "/api/license/activate")
             {
@@ -1413,71 +1785,56 @@ namespace CleanTV.Desktop
             }
             else if (endpoint == "/api/license/restore")
             {
-                string k, p, a;
-                bool isPro = GetVerifiedLicense(out k, out p, out a);
-                if (isPro)
+                InvalidateStoreLicenseCache();
+                string storeId, storePlan;
+                bool queriedStore;
+                if (QueryStoreEntitlement(true, out storeId, out storePlan, out queriedStore))
                 {
-                    jsonResponse = string.Format("{{\"status\":\"ok\",\"restored\":true,\"tier\":\"pro\",\"isPro\":true,\"key\":{0},\"plan\":{1},\"activatedAt\":{2}}}",
-                        ToJsonString(k), ToJsonString(p), ToJsonString(a));
+                    jsonResponse = string.Format("{{\"status\":\"ok\",\"restored\":true,\"tier\":\"pro\",\"isPro\":true,\"storeId\":{0},\"plan\":{1},\"source\":\"store\",\"verified\":true}}",
+                        ToJsonString(storeId), ToJsonString(storePlan));
                 }
                 else
                 {
-                    jsonResponse = "{\"status\":\"ok\",\"restored\":false,\"tier\":\"free\",\"message\":\"No active CleanTV Pro license found for this device.\"}";
+                    string k, p, a;
+                    bool isPro = GetVerifiedLicense(out k, out p, out a);
+                    if (isPro)
+                    {
+                        jsonResponse = string.Format("{{\"status\":\"ok\",\"restored\":true,\"tier\":\"pro\",\"isPro\":true,\"key\":{0},\"plan\":{1},\"activatedAt\":{2}}}",
+                            ToJsonString(k), ToJsonString(p), ToJsonString(a));
+                    }
+                    else
+                    {
+                        jsonResponse = "{\"status\":\"ok\",\"restored\":false,\"tier\":\"free\",\"message\":\"No active Microsoft Store purchase or CleanTV Pro license found for this account.\"}";
+                    }
                 }
             }
-            else if (endpoint == "/api/license/checkout-oneclick")
+            else if (endpoint == "/api/license/store-purchase" || endpoint == "/api/license/checkout-oneclick")
             {
                 string planType = ExtractJsonField(body, "plan") ?? req.QueryString["plan"] ?? "lifetime";
-                string method = ExtractJsonField(body, "method") ?? req.QueryString["method"] ?? "express";
                 string targetDev = ExtractJsonField(body, "device") ?? device;
 
-                string validPlan;
-                string generatedKey = GenerateLicenseKey(planType, out validPlan);
+                string code, storeId, validPlan, msg;
+                int purchaseHttpStatus;
+                bool alreadyOwned, tvSynced;
+                bool ok = ExecuteStorePurchase(planType, out code, out storeId, out validPlan, out msg, out purchaseHttpStatus, out alreadyOwned, out tvSynced, targetDev);
 
-                string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                string licDir = Path.Combine(localApp, "CleanTV");
-                if (!Directory.Exists(licDir)) Directory.CreateDirectory(licDir);
-                string licFile = Path.Combine(licDir, "license.json");
-
-                string activatedAt = DateTime.UtcNow.ToString("o");
-                string sig = ComputeLicenseSignature("pro", generatedKey, validPlan, activatedAt);
-                string source = method == "store" ? "store" : "oneclick";
-
-                string licJson = string.Format("{{\"tier\":\"pro\",\"isPro\":true,\"key\":{0},\"plan\":{1},\"activatedAt\":{2},\"source\":{3},\"verified\":true,\"signature\":{4}}}",
-                    ToJsonString(generatedKey), ToJsonString(validPlan), ToJsonString(activatedAt), ToJsonString(source), ToJsonString(sig));
-
-                try
+                if (ok)
                 {
-                    File.WriteAllText(licFile, licJson);
+                    string tickHex = DateTime.UtcNow.Ticks.ToString("X");
+                    string tickPart = tickHex.Length >= 12 ? tickHex.Substring(6, 6) : tickHex;
+                    string txId = "MS-STORE-" + storeId + "-" + tickPart;
+
+                    // Do NOT expose raw license keys in the purchase response — entitlement is verified via Microsoft Store.
+                    jsonResponse = string.Format("{{\"status\":\"ok\",\"success\":true,\"tier\":\"pro\",\"isPro\":true,\"code\":{0},\"storeId\":{1},\"transactionId\":{2},\"plan\":{3},\"alreadyPurchased\":{4},\"tvActivated\":{5},\"message\":{6}}}",
+                        ToJsonString(code), ToJsonString(storeId), ToJsonString(txId), ToJsonString(validPlan),
+                        alreadyOwned ? "true" : "false", tvSynced ? "true" : "false", ToJsonString(msg));
                 }
-                catch (Exception ex)
+                else
                 {
-                    LogError("CheckoutLicenseWrite", ex);
-                    statusCode = 500;
-                    jsonResponse = string.Format("{{\"status\":\"error\",\"message\":{0}}}",
-                        ToJsonString("Could not save license file locally: " + ex.Message));
-                    SendResponse(res, statusCode, jsonResponse);
-                    return;
+                    statusCode = purchaseHttpStatus;
+                    jsonResponse = string.Format("{{\"status\":\"error\",\"success\":false,\"isPro\":false,\"code\":{0},\"storeId\":{1},\"message\":{2}}}",
+                        ToJsonString(code), ToJsonString(storeId), ToJsonString(msg));
                 }
-
-                bool tvSynced = false;
-                if (!string.IsNullOrEmpty(targetDev) && !targetDev.Contains("mock") && !targetDev.Contains("test"))
-                {
-                    try
-                    {
-                        RunAdb("-s " + targetDev + " shell am start -n com.gathin.tvhome/.MainActivity --es activate_license " + generatedKey, 4000);
-                        tvSynced = true;
-                    }
-                    catch { }
-                }
-
-                string tickHex = DateTime.UtcNow.Ticks.ToString("X");
-                string tickPart = tickHex.Length >= 12 ? tickHex.Substring(6, 6) : tickHex;
-                string txId = "MS-ORD-" + tickPart + "-" + new Random().Next(1000, 9999).ToString();
-
-                jsonResponse = string.Format("{{\"status\":\"ok\",\"success\":true,\"tier\":\"pro\",\"isPro\":true,\"transactionId\":{0},\"key\":{1},\"plan\":{2},\"tvActivated\":{3},\"message\":{4}}}",
-                    ToJsonString(txId), ToJsonString(generatedKey), ToJsonString(validPlan), tvSynced ? "true" : "false",
-                    ToJsonString(validPlan + " activated successfully with 1-Click checkout!"));
             }
             else if (endpoint == "/api/adblock/status")
             {
@@ -1814,6 +2171,17 @@ namespace CleanTV.Desktop
             plan = "CleanTV Free";
             activatedAt = null;
 
+            // 1. Authoritative Microsoft Store entitlement check when running inside an MSIX package
+            string storeId, storePlan;
+            bool queriedStore;
+            if (QueryStoreEntitlement(false, out storeId, out storePlan, out queriedStore))
+            {
+                key = "STORE-" + storeId;
+                plan = storePlan;
+                activatedAt = DateTime.UtcNow.ToString("o");
+                return true;
+            }
+
             string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string licFile = Path.Combine(localApp, "CleanTV", "license.json");
             if (!File.Exists(licFile)) return false;
@@ -1823,6 +2191,14 @@ namespace CleanTV.Desktop
                 string json = File.ReadAllText(licFile);
                 string tier = ExtractJsonField(json, "tier");
                 if (tier != "pro") return false;
+
+                string source = ExtractJsonField(json, "source") ?? "";
+                // Enforce refunds & Monthly expirations: if packaged Store query returned inactive, revoke cached Store license
+                if (queriedStore && source.Equals("store", StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(licFile); } catch { }
+                    return false;
+                }
 
                 key = ExtractJsonField(json, "key");
                 plan = ExtractJsonField(json, "plan") ?? "CleanTV Pro Lifetime";

@@ -948,6 +948,8 @@ const server = http.createServer((req, res) => {
         monthlyStoreId: '9NDPHQ4LM9W7',
         lifetimeStoreId: '9N9KZQBGRXTV',
         storeProductId: '9N9KZQBGRXTV',
+        storeBacked: true,
+        packaged: false,
         providers: ['Microsoft Store']
       });
     }
@@ -991,51 +993,22 @@ const server = http.createServer((req, res) => {
       return jsonOk(res, { restored: false, tier: 'free', message: 'No active CleanTV Pro license found for this device.' });
     }
 
-    // POST /api/license/checkout-oneclick
-    if (url === '/api/license/checkout-oneclick') {
+    // POST /api/license/store-purchase (and legacy alias /api/license/checkout-oneclick)
+    // Fail-closed: never mint free license keys locally. Real payments go through Windows.Services.Store.StoreContext in CleanTV.exe.
+    if (url === '/api/license/store-purchase' || url === '/api/license/checkout-oneclick') {
       const planType = (data.plan || 'lifetime').toLowerCase();
-      const method = (data.method || 'express').toLowerCase();
-      const targetDevice = (data.device || '').trim();
-      
-      const { key, plan } = generateLicenseKey(planType);
-      const licFile = path.join(LOCAL_APP_DATA, 'CleanTV', 'license.json');
-      fs.mkdirSync(path.dirname(licFile), { recursive: true });
-
-      const activatedAt = new Date().toISOString();
-      const signature = computeLicenseSignature('pro', key, plan, activatedAt);
-      const lic = {
-        tier: 'pro',
-        isPro: true,
-        key: key,
-        plan: plan,
-        activatedAt: activatedAt,
-        source: method === 'store' ? 'store' : 'oneclick',
-        verified: true,
-        signature: signature
-      };
-      fs.writeFileSync(licFile, JSON.stringify(lic, null, 2), 'utf8');
-
-      // Sync to TV if device provided or available
-      let tvActivated = false;
-      if (targetDevice && !targetDevice.includes('mock') && !targetDevice.includes('test')) {
-        try {
-          adbExec(['-s', targetDevice, 'shell', 'am', 'start', '-n', 'com.gathin.tvhome/.MainActivity', '--es', 'activate_license', key], () => {});
-          tvActivated = true;
-        } catch (_) {}
-      }
-
-      const txId = 'MS-ORD-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-
-      return jsonOk(res, {
-        success: true,
-        tier: 'pro',
-        isPro: true,
-        transactionId: txId,
-        key: key,
-        plan: plan,
-        tvActivated: tvActivated,
-        message: `${plan} successfully activated with 1-Click checkout!`
+      const storeId = planType.includes('mon') ? '9NDPHQ4LM9W7' : '9N9KZQBGRXTV';
+      const payload = JSON.stringify({
+        status: 'error',
+        success: false,
+        isPro: false,
+        code: 'STORE_UNAVAILABLE',
+        storeId,
+        message: 'Microsoft Store checkout requires CleanTV to be installed from the Microsoft Store. No license was activated.'
       });
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      res.end(payload);
+      return;
     }
 
     // POST /api/adblock/status - get TV system Private DNS status

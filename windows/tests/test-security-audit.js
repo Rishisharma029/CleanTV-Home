@@ -119,6 +119,18 @@ async function runAudit() {
     assert.strictEqual(aiFree.status, 403, 'Voice AI strictly requires Pro (403)');
     console.log('  PASS: Voice AI blocked on Free Tier with 403 PRO_REQUIRED');
 
+    // 5b. Paid-only Store Checkout Bypass Test
+    const freeBypass1 = await post('/api/license/checkout-oneclick', { plan: 'lifetime', method: 'store' }, authHeaders);
+    assert.strictEqual(freeBypass1.status, 503, 'checkout-oneclick fails closed with HTTP 503 without real Microsoft Store context');
+    assert.strictEqual(freeBypass1.data.isPro, false, 'checkout-oneclick does NOT grant Pro');
+    assert(!freeBypass1.data.key, 'checkout-oneclick does NOT mint free license keys');
+
+    const freeBypass2 = await post('/api/license/store-purchase', { plan: 'lifetime' }, authHeaders);
+    assert.strictEqual(freeBypass2.status, 503, 'store-purchase fails closed with HTTP 503 when unpackaged');
+    assert.strictEqual(freeBypass2.data.isPro, false, 'store-purchase does NOT grant Pro');
+    assert(!fs.existsSync(licFile), 'Uncompleted Store purchase leaves no license.json on disk');
+    console.log('  PASS: Free Store checkout bypass permanently closed (fails closed with 503)');
+
     // 6. Legitimate Pro Key Activation Test (with formatted JSON spacing & dynamic ephemeral key)
     const ephemeralKey = getTestEphemeralKey();
     const formattedPayload = JSON.stringify({ licenseKey: ephemeralKey }, null, 2);

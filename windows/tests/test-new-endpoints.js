@@ -114,17 +114,18 @@ async function run() {
     const actRes = await post('/api/license/activate', { licenseKey: getTestEphemeralKey() }, token);
     assert(actRes.status === 200 && actRes.data.tier === 'pro', 'POST /api/license/activate successfully upgraded to Pro');
 
-    // 7. Test /api/license/checkout-oneclick (Lifetime)
-    const checkoutRes = await post('/api/license/checkout-oneclick', { plan: 'lifetime', method: 'express', device: 'mock-tv-device' }, token);
-    assert(checkoutRes.status === 200 && checkoutRes.data.success === true, 'POST /api/license/checkout-oneclick activates Lifetime');
-    assert(checkoutRes.data.key && checkoutRes.data.key.startsWith('CTV-PRO-'), 'Generated valid CTV-PRO license key');
-    assert(checkoutRes.data.plan === 'CleanTV Pro Lifetime', 'Plan name is CleanTV Pro Lifetime');
+    // 7. Test /api/license/checkout-oneclick fails closed (NO free license bypass!)
+    try { const lic = path.join(process.env.LOCALAPPDATA || '', 'CleanTV', 'license.json'); if (fs.existsSync(lic)) fs.unlinkSync(lic); } catch (e) {}
+    const checkoutRes = await post('/api/license/checkout-oneclick', { plan: 'lifetime', method: 'store', device: 'mock-tv-device' }, token);
+    assert(checkoutRes.status === 503 && checkoutRes.data.success === false && checkoutRes.data.isPro === false, 'POST /api/license/checkout-oneclick fails closed without real Store purchase (HTTP 503)');
+    assert(checkoutRes.data.code === 'STORE_UNAVAILABLE' && !checkoutRes.data.key, 'Checkout endpoint never mints or leaks free license keys');
 
-    // 8. Test /api/license/checkout-oneclick (Monthly)
-    const monCheckoutRes = await post('/api/license/checkout-oneclick', { plan: 'monthly', method: 'express', device: 'mock-tv-device' }, token);
-    assert(monCheckoutRes.status === 200 && monCheckoutRes.data.success === true, 'POST /api/license/checkout-oneclick activates Monthly');
-    assert(monCheckoutRes.data.key && monCheckoutRes.data.key.startsWith('CTV-MON-'), 'Generated valid CTV-MON license key');
-    assert(monCheckoutRes.data.plan === 'CleanTV Pro Monthly', 'Plan name is CleanTV Pro Monthly');
+    // 8. Test /api/license/store-purchase fails closed when unpackaged
+    const storeRes = await post('/api/license/store-purchase', { plan: 'monthly', device: 'mock-tv-device' }, token);
+    assert(storeRes.status === 503 && storeRes.data.success === false && storeRes.data.isPro === false, 'POST /api/license/store-purchase fails closed without MSIX Store context (HTTP 503)');
+    assert(storeRes.data.storeId === '9NDPHQ4LM9W7', 'Monthly Store purchase maps to real Store ID 9NDPHQ4LM9W7');
+    const freeStatus = await post('/api/license/status', {}, token);
+    assert(freeStatus.data.isPro === false, 'Account stays Free Tier after uncompleted Store checkout');
 
     console.log('\n=======================================');
     console.log(failed ? '[FAILED] Some extended tests failed.' : '[SUCCESS] All extended endpoint tests PASSED.');

@@ -297,7 +297,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   btnClearFeed?.addEventListener('click', () => {
     if (feedLogs) {
-      feedLogs.innerHTML = '<span>[INIT] CleanTV Remote Bridge v4.3 active.</span>';
+      feedLogs.innerHTML = '<span>[INIT] CleanTV Remote Bridge v4.4 active.</span>';
     }
   });
 
@@ -1441,67 +1441,59 @@ document.addEventListener('DOMContentLoaded', () => {
       if (checkoutStatusStep) checkoutStatusStep.textContent = label;
     }
 
-    setStep(15, 'Launching Microsoft Windows Commerce...');
-    try {
-      // Trigger store protocol link if browser environment allows
-      if (window.navigator?.userAgent?.includes('Windows')) {
-        const storeProductId = activeCheckoutPlan.plan === 'monthly' ? '9NDPHQ4LM9W7' : '9N9KZQBGRXTV';
-        const storeLink = document.createElement('a');
-        storeLink.href = `ms-windows-store://pdp/?productid=${storeProductId}`;
-        storeLink.click();
-      }
-    } catch (_) {}
-
-    await new Promise(r => setTimeout(r, 200));
-    setStep(40, 'Authorizing Microsoft Account transaction...');
-    await new Promise(r => setTimeout(r, 200));
-    setStep(65, 'Verifying Microsoft Store durable digital entitlement...');
-    await new Promise(r => setTimeout(r, 200));
-    setStep(80, 'Generating cryptographically verified product key...');
+    const storeProductId = activeCheckoutPlan.plan === 'monthly' ? '9NDPHQ4LM9W7' : '9N9KZQBGRXTV';
+    setStep(25, 'Opening official Microsoft Store checkout dialog...');
 
     try {
-      const res = await apiCall('/api/license/checkout-oneclick', {
+      // Genuine Windows.Services.Store.StoreContext.RequestPurchaseAsync verification (no local free unlock)
+      const res = await apiCall('/api/license/store-purchase', {
         plan: activeCheckoutPlan.plan,
-        method: 'store',
         device: state.device
-      });
+      }, 190000);
 
-      if (res && res.status === 'ok' && res.success) {
-        setStep(95, 'Syncing license to connected Android TV...');
-        await new Promise(r => setTimeout(r, 250));
-        setStep(100, 'Microsoft activation complete!');
+      if (res && res.status === 'ok' && res.success && res.isPro) {
+        setStep(100, 'Microsoft Store purchase verified!');
 
         state.license.isPro = true;
         state.license.tier = res.plan || 'CleanTV Pro Lifetime';
-        state.license.key = res.key || '';
-        localStorage.setItem('cleantv_key', res.key || '');
+        state.license.key = '';
 
         if (railProStatus) railProStatus.textContent = 'Pro Active';
         if (titlebarProLabel) titlebarProLabel.textContent = 'Pro Active';
         updatePlansUI();
 
-        setTimeout(() => {
-          if (checkoutProgressBox) checkoutProgressBox.style.display = 'none';
-          if (checkoutSuccessBox) checkoutSuccessBox.style.display = 'block';
-          const txId = res.transactionId || ('MS-ORD-' + Math.random().toString(36).substring(2, 9).toUpperCase());
-          if (checkoutTransactionId) checkoutTransactionId.textContent = txId;
-          if (checkoutSuccessMessage) {
-            checkoutSuccessMessage.textContent = res.tvActivated
-              ? `Payment confirmed via Microsoft Store! Your license key has been sent separately to your email. CleanTV ${res.plan} is now active on this Windows PC and synced to your TV.`
-              : `Payment confirmed via Microsoft Store! Your license key has been sent separately to your email. CleanTV ${res.plan} is now active on this Windows PC.`;
-          }
-          showToast(`🎉 CleanTV Pro Activated via Microsoft Store!`, 'success');
-          logRemote(`[MS STORE CHECKOUT] Activated ${res.plan} (Transaction: ${txId})`);
-        }, 200);
+        if (checkoutProgressBox) checkoutProgressBox.style.display = 'none';
+        if (checkoutSuccessBox) checkoutSuccessBox.style.display = 'block';
+        const txId = res.transactionId || (`MS-STORE-${storeProductId}`);
+        if (checkoutTransactionId) checkoutTransactionId.textContent = txId;
+        if (checkoutSuccessMessage) {
+          checkoutSuccessMessage.textContent = res.alreadyPurchased
+            ? `Your existing Microsoft Store entitlement for ${res.plan} has been verified and restored.`
+            : (res.tvActivated
+              ? `Payment confirmed via Microsoft Store! CleanTV ${res.plan} is now active on this Windows PC and synced to your TV.`
+              : `Payment confirmed via Microsoft Store! CleanTV ${res.plan} is now active on this Windows PC.`);
+        }
+        showToast(`CleanTV Pro verified via Microsoft Store!`, 'success');
+        logRemote(`[MS STORE] Verified ${res.plan} (${storeProductId})`);
       } else {
         if (checkoutProgressBox) checkoutProgressBox.style.display = 'none';
         if (checkoutMainPane) checkoutMainPane.style.display = 'block';
-        showToast(res?.message || 'Microsoft Store payment verification failed.', 'error');
+
+        if (res && res.code === 'NOT_PURCHASED') {
+          showToast('Purchase cancelled — no charge was made. Pro features remain locked.', 'warning');
+          logRemote(`[MS STORE] Purchase cancelled by user (${storeProductId})`);
+        } else if (res && res.code === 'STORE_UNAVAILABLE') {
+          showToast('Install CleanTV from the Microsoft Store to complete paid purchases.', 'warning');
+          logRemote(`[MS STORE] Unavailable in unpackaged build (${storeProductId})`);
+        } else {
+          showToast(res?.message || 'Microsoft Store purchase was not completed.', 'error');
+          logRemote(`[MS STORE] Purchase failed: ${res?.code || 'ERROR'}`);
+        }
       }
     } catch (err) {
       if (checkoutProgressBox) checkoutProgressBox.style.display = 'none';
       if (checkoutMainPane) checkoutMainPane.style.display = 'block';
-      showToast('Network error during Microsoft checkout: ' + err.message, 'error');
+      showToast('Error contacting Microsoft Store service: ' + err.message, 'error');
     }
   }
 

@@ -24,8 +24,28 @@ if (-not $csc) {
     exit 1
 }
 
-Write-Host "Compiling CleanTV.exe with $csc..."
-& $csc /target:winexe /platform:x64 /optimize+ /r:System.Drawing.dll,System.Windows.Forms.dll /out:"$outFile" "$srcFile"
+$fwDir = Split-Path -Parent $csc
+$winMetaDir = "C:\Windows\System32\WinMetadata"
+$refs = @(
+    "System.Drawing.dll",
+    "System.Windows.Forms.dll",
+    (Join-Path $fwDir "System.Runtime.dll"),
+    (Join-Path $fwDir "System.Threading.Tasks.dll"),
+    (Join-Path $fwDir "System.Runtime.WindowsRuntime.dll"),
+    (Join-Path $fwDir "System.Runtime.InteropServices.WindowsRuntime.dll"),
+    (Join-Path $winMetaDir "Windows.Services.winmd"),
+    (Join-Path $winMetaDir "Windows.Foundation.winmd")
+)
+foreach ($r in $refs) {
+    if ($r -match '^[A-Za-z]:\\' -and -not (Test-Path $r)) {
+        Write-Error "Required Windows Store reference missing: $r"
+        exit 1
+    }
+}
+$refArg = "/r:" + ($refs -join ",")
+
+Write-Host "Compiling CleanTV.exe with $csc (with native Windows.Services.Store IAP support)..."
+& $csc /target:winexe /platform:x64 /optimize+ $refArg /out:"$outFile" "$srcFile"
 
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Compilation failed with exit code $LASTEXITCODE"

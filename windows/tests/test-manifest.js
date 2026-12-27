@@ -5,7 +5,7 @@ const path = require('path');
 const WINDOWS_DIR = path.resolve(__dirname, '..');
 const ROOT_DIR    = path.resolve(__dirname, '..', '..');
 const MANIFEST_PATH = path.join(WINDOWS_DIR, 'AppxManifest.xml');
-const DIST_MSIX     = path.join(WINDOWS_DIR, 'dist', 'CleanTV-Desktop-Manager-v4.3.0.msix');
+const DIST_MSIX     = path.join(WINDOWS_DIR, 'dist', 'CleanTV-Desktop-Manager-v4.4.0.msix');
 const PRESETS_DIR   = path.join(ROOT_DIR, 'presets');
 
 console.log('[TEST] Starting Windows MSIX, Manifest & Preset Validation...\n');
@@ -31,7 +31,7 @@ assert(manifestContent.includes('<Identity Name="RishiSharma.CleanTV"'), 'Identi
 assert(manifestContent.includes('Publisher="CN=4C22920B-E5FC-4E8E-BFF1-7F166D6008F2"'), 'Publisher is official Microsoft Store ID CN=4C22920B-E5FC-4E8E-BFF1-7F166D6008F2');
 assert(manifestContent.includes('<PublisherDisplayName>Rishi Sharma</PublisherDisplayName>'), 'PublisherDisplayName is Rishi Sharma');
 assert(manifestContent.includes('<DisplayName>CleanTV</DisplayName>'), 'DisplayName matches reserved Store name CleanTV');
-assert(manifestContent.includes('Version="4.3.0.0"'), 'Package Version is 4.3.0.0');
+assert(manifestContent.includes('Version="4.4.0.0"'), 'Package Version is 4.4.0.0');
 assert(manifestContent.includes('ProcessorArchitecture="x64"'), 'ProcessorArchitecture is x64');
 
 // 3. Executable and EntryPoint
@@ -100,6 +100,9 @@ assert(programCs.includes('Local\\CleanTV_Desktop_Manager_v4'), 'Program.cs enfo
 assert(programCs.includes('Application.ThreadException'), 'Program.cs logs UI ThreadException crashes');
 assert(programCs.includes('DestroyIcon'), 'Program.cs frees tray GDI icon handle via DestroyIcon');
 assert(programCs.includes('/api/health') && programCs.includes('/api/backup'), 'Program.cs exposes /api/health and /api/backup');
+assert(programCs.includes('StoreContext') && programCs.includes('RequestPurchaseAsync') && programCs.includes('GetAppLicenseAsync'), 'Program.cs uses real Windows.Services.Store.StoreContext IAP verification');
+assert(programCs.includes('IInitializeWithWindow') && programCs.includes('GetCurrentPackageFullName'), 'Program.cs initializes Store UI HWND and checks MSIX package identity');
+assert(uiAppJs.includes('/api/license/store-purchase') && !uiAppJs.includes('ms-windows-store://pdp/?productid='), 'app.js delegates checkout strictly to StoreContext backend instead of opening PDP concurrently');
 
 // 7. Preset files: all 7 expected presets must exist and be non-empty
 const requiredPresets = [

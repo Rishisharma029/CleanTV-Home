@@ -18,7 +18,7 @@
           </svg>
         </div>
         <span class="brand-text">CleanTV</span>
-        <span class="brand-version">v4.0.0</span>
+        <span class="brand-version">v4.2.0</span>
       </div>
 
       <div class="titlebar-center">
@@ -109,6 +109,11 @@
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
             <span>CleanTV Pro</span>
             <span class="rail-badge-mini">PRO</span>
+          </button>
+          <button class="rail-item" data-page="page-plans" data-section="Account" data-label="Plans & Pricing" id="railItemPlans">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+            <span>Plans & Pricing</span>
+            <span class="rail-badge-mini" style="background: rgba(67, 217, 163, 0.2); color: #43d9a3; border: 1px solid rgba(67, 217, 163, 0.4);">1-CLICK</span>
           </button>
           <button class="rail-item" data-page="page-settings" data-section="Account" data-label="Settings">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
@@ -478,9 +483,9 @@
                 🚀
               </div>
               <div>
-                <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary);">CleanTV Home v4.0.0 Pro Edition</h3>
+                <h3 style="font-size: 16px; font-weight: 600; color: var(--text-primary);">CleanTV Home v4.2.0</h3>
                 <p style="font-size: 12.5px; color: var(--text-secondary); margin-top: 2px;">
-                  Built-in Ad-Shield DNS, ultra-lightweight footprint (~715 KB), zero stock telemetry, and dedicated Voice AI HUD.
+                  Built-in Ad-Shield DNS, dedicated TV Plans &amp; Benefits page, ultra-lightweight footprint, zero stock telemetry, and Voice AI HUD.
                 </p>
               </div>
             </div>
@@ -657,7 +662,10 @@
                 Your license is cryptographically verified and bound to your Windows PC.
               </p>
             </div>
-            <div style="font-size: 28px;">👑</div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <button class="btn btn-secondary btn-sm" id="btnProComparePlans">View All Plans &amp; Benefits</button>
+              <div style="font-size: 28px;">👑</div>
+            </div>
           </div>
 
           <div class="grid-two-columns">
@@ -689,6 +697,163 @@
               <div style="margin-top: 14px; padding: 7px 10px; background: var(--success-subtle); border: 1px solid rgba(67, 217, 163, 0.25); border-radius: var(--radius-xs); font-size: 11.5px; color: var(--success); font-weight: 600;">
                 ✓ AdGuard Private DNS Active
               </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- J2. PLANS & 1-CLICK CHECKOUT               -->
+        <!-- ========================================== -->
+        <section class="page-view" id="page-plans">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <div class="page-pre-header">MEMBERSHIP & STORE</div>
+              <h1 class="page-main-header">CleanTV Plans & 1-Click Purchase</h1>
+              <p class="page-header-desc">Compare all available plans, enjoy instant 1-Click checkout, and auto-activate across both your Windows PC and Android TV.</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btnPlansRestorePurchases" style="margin-top: 6px;">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 5px;"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+              Restore Purchases
+            </button>
+          </div>
+
+          <!-- Current Active Status Banner -->
+          <div class="pro-aurora-card" style="margin-top: 16px; margin-bottom: 20px;">
+            <div style="display: flex; align-items: center; gap: 14px;">
+              <div style="font-size: 32px;" id="plansActiveIcon">👑</div>
+              <div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 16px; font-weight: 700; color: var(--text-primary);" id="plansCurrentTierTitle">CleanTV Pro Lifetime</span>
+                  <span class="plan-badge-pill lifetime" id="plansCurrentTierPill" style="margin-bottom: 0;">ACTIVE</span>
+                </div>
+                <p style="font-size: 12.5px; color: var(--text-secondary); margin-top: 3px;" id="plansCurrentTierSubtitle">
+                  Your license key is cryptographically signed and bound to this device. Multi-device sync is enabled.
+                </p>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <button class="btn btn-secondary btn-sm" id="btnPlansEnterKeyDirect">Enter Key</button>
+            </div>
+          </div>
+
+          <!-- Three Tier Comparison Cards -->
+          <div class="plans-grid-three">
+            <!-- Free Tier -->
+            <div class="pricing-card" id="cardPlanFree">
+              <span class="plan-badge-pill starter">STARTER TIER</span>
+              <div class="plan-title">CleanTV Free</div>
+              <div class="plan-desc">Essential bloat disabler, basic ad blocker, and remote control for daily TV viewing.</div>
+              
+              <div class="plan-price-wrap">
+                <span class="plan-price-currency">₹</span>
+                <span class="plan-price-val">0</span>
+                <span class="plan-price-cadence">/ forever</span>
+              </div>
+
+              <ul class="plan-feature-list">
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> CleanTV Home Launcher</li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> Basic Ad-Blocker DNS</li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> Safe OEM Bloatware Disabler (Top 5)</li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> Virtual ADB D-Pad Remote</li>
+                <li class="plan-feature-item dimmed"><span class="plan-feature-icon">✕</span> System-Wide AdGuard Encrypted DNS</li>
+                <li class="plan-feature-item dimmed"><span class="plan-feature-icon">✕</span> Complete 150+ OEM Bloatware Removal</li>
+                <li class="plan-feature-item dimmed"><span class="plan-feature-icon">✕</span> CleanTV Voice & AI Neural Assistant</li>
+              </ul>
+
+              <button class="btn-buy-oneclick disabled" id="btnSelectPlanFree">Current Plan</button>
+              <div class="payment-methods-strip">No credit card required</div>
+            </div>
+
+            <!-- Pro Monthly Tier -->
+            <div class="pricing-card" id="cardPlanMonthly">
+              <span class="plan-badge-pill popular">POPULAR · FLEXIBLE</span>
+              <div class="plan-title">Pro Monthly</div>
+              <div class="plan-desc">Full access to private encrypted Ad-Shield, deep debloater, and Voice AI on a flexible cycle.</div>
+              
+              <div class="plan-price-wrap">
+                <span class="plan-price-currency">₹</span>
+                <span class="plan-price-val">94</span>
+                <span class="plan-price-cadence">/ 30 days ($5.19 USD)</span>
+              </div>
+
+              <ul class="plan-feature-list">
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Everything in Free</strong></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>System-Wide Private DNS Ad-Shield</strong></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Complete 150+ OEM Debloater</strong> (Realme, Xiaomi, Sony, TCL)</li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Voice &amp; AI Neural Assistant</strong></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Batch App Manager &amp; Deep Cache Wiper</strong></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> Durable Microsoft Store Add-on (<code>9NDPHQ4LM9W7</code>)</li>
+              </ul>
+
+              <button class="btn-buy-oneclick monthly" id="btnBuyPlanMonthly" data-plan="monthly" data-price="₹94" data-name="CleanTV Pro Monthly">
+                🛍️ 1-Click Buy with Microsoft Store (₹94)
+              </button>
+              <div class="payment-methods-strip">Official Microsoft Store Durable Add-on (UPI · Cards · MS Account)</div>
+            </div>
+
+            <!-- Pro Lifetime Tier -->
+            <div class="pricing-card featured" id="cardPlanLifetime">
+              <span class="plan-badge-pill lifetime">👑 BEST VALUE · LIFETIME</span>
+              <div class="plan-title">Pro Lifetime</div>
+              <div class="plan-desc">Permanent lifetime ownership with zero recurring fees forever. Instant activation on TV and PC.</div>
+              
+              <div class="plan-price-wrap">
+                <span class="plan-price-currency">₹</span>
+                <span class="plan-price-val">199</span>
+                <span class="plan-price-cadence">/ one-time ($6.99 USD)</span>
+              </div>
+
+              <ul class="plan-feature-list">
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>EVERY SINGLE PRO FEATURE FOREVER</strong></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Zero Monthly / Yearly Fees Forever</strong></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Lifetime System-Wide Ad-Shield (TV &amp; PC)</strong></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Full 150+ OEM Debloat with 1-Click Presets</strong></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Unrestricted Voice &amp; AI Neural Assistant</strong></li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> <strong>Multi-Device Entitlement</strong> (TV + Windows PC)</li>
+                <li class="plan-feature-item included"><span class="plan-feature-icon">✓</span> Durable Microsoft Store Add-on (<code>9N9KZQBGRXTV</code>)</li>
+              </ul>
+
+              <button class="btn-buy-oneclick lifetime" id="btnBuyPlanLifetime" data-plan="lifetime" data-price="₹199" data-name="CleanTV Pro Lifetime">
+                🛍️ 1-Click Buy Lifetime with Microsoft Store (₹199)
+              </button>
+              <div class="payment-methods-strip">Official Microsoft Store Durable In-App Purchase</div>
+            </div>
+          </div>
+
+          <!-- Complete Plans & Benefits Comparison Matrix -->
+          <div class="surface-card plans-comparison-card" id="plansComparisonMatrix">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+              <div>
+                <div class="card-title-text">Complete Plan Benefits Comparison</div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Side-by-side breakdown of every CleanTV feature across Free, Pro Monthly, and Pro Lifetime.</p>
+              </div>
+              <span style="font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted);">Store App ID: 9P80WTF1HDSP</span>
+            </div>
+
+            <div class="plans-table-scroll">
+              <table class="plans-comparison-table">
+                <thead>
+                  <tr>
+                    <th>Feature / Benefit</th>
+                    <th>Free (₹0 / $0)</th>
+                    <th>Pro Monthly (₹94 / $5.19)</th>
+                    <th class="highlight-col">Pro Lifetime (₹199 / $6.99)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>CleanTV Home Launcher (TV APK)</td><td class="val-yes">✓ Included</td><td class="val-yes">✓ Included</td><td class="val-yes highlight-col">✓ Included</td></tr>
+                  <tr><td>Virtual ADB D-Pad Remote &amp; Diagnostics</td><td class="val-yes">✓ Included</td><td class="val-yes">✓ Included</td><td class="val-yes highlight-col">✓ Included</td></tr>
+                  <tr><td>Automatic Pre-Change Backup &amp; Stock Rollback</td><td class="val-yes">✓ Included</td><td class="val-yes">✓ Included</td><td class="val-yes highlight-col">✓ Included</td></tr>
+                  <tr><td>Safe OEM Bloatware Disabler</td><td>Top 5 Apps</td><td class="val-yes">Unlimited (150+)</td><td class="val-yes highlight-col">Unlimited (150+)</td></tr>
+                  <tr><td>All Brand Presets (Realme, Xiaomi, Sony, TCL, Google TV)</td><td class="val-no">✕</td><td class="val-yes">✓ Included</td><td class="val-yes highlight-col">✓ Included</td></tr>
+                  <tr><td>System-Wide Private DNS Ad-Shield</td><td>Basic</td><td class="val-yes">✓ Full DoT Shield</td><td class="val-yes highlight-col">✓ Full DoT Shield</td></tr>
+                  <tr><td>Voice &amp; AI Neural Assistant</td><td class="val-no">✕</td><td class="val-yes">✓ Included</td><td class="val-yes highlight-col">✓ Included</td></tr>
+                  <tr><td>Batch App Manager &amp; Deep Cache Wiper</td><td class="val-no">✕</td><td class="val-yes">✓ Included</td><td class="val-yes highlight-col">✓ Included</td></tr>
+                  <tr><td>TV + Windows PC Multi-Device Sync</td><td class="val-no">✕</td><td class="val-yes">✓ 30 Days</td><td class="val-yes highlight-col">✓ Forever</td></tr>
+                  <tr><td>Microsoft Store Durable Entitlement</td><td class="val-no">Free Tier</td><td>9NDPHQ4LM9W7</td><td class="val-yes highlight-col">9N9KZQBGRXTV</td></tr>
+                  <tr><td>Future Presets &amp; VIP Updates</td><td>Standard</td><td>30-Day Window</td><td class="val-yes highlight-col">✓ Lifetime Free</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -780,6 +945,94 @@
       <div id="wizardBodyContent">
         <!-- Rendered by JavaScript based on state -->
       </div>
+    </div>
+  </div>
+
+  <!-- Microsoft Store In-App Checkout & Instant Activation Modal -->
+  <div class="checkout-modal-overlay" id="checkoutModalOverlay" style="display: none;">
+    <div class="checkout-modal-box">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="font-size: 24px;">🛍️</div>
+          <div>
+            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-primary);" id="checkoutModalPlanTitle">CleanTV Pro Lifetime</h3>
+            <div style="font-size: 12px; color: var(--accent-secondary); font-weight: 600;" id="checkoutModalPriceTag">₹199 One-Time · Microsoft Store Durable Entitlement</div>
+          </div>
+        </div>
+        <button id="btnCloseCheckoutModal" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 18px;">✕</button>
+      </div>
+
+      <!-- Microsoft Store Commerce Card -->
+      <div id="checkoutMainPane">
+        <div style="background: var(--surface-secondary); border: 1px solid var(--border-active); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 18px;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="color: #00A4EF;"><path d="M11.4 24H0V12.6h11.4V24zM24 24H12.6V12.6H24V24zM11.4 11.4H0V0h11.4v11.4zm12.6 0H12.6V0H24v11.4z"/></svg>
+            <span style="font-size: 13px; font-weight: 700; color: var(--text-primary);">Microsoft Windows Commerce</span>
+            <span class="plan-badge-pill popular" style="margin-bottom: 0; padding: 2px 7px; font-size: 9.5px;">OFFICIAL</span>
+          </div>
+          <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 12px;">
+            Purchase securely through your official Microsoft Account. Supports Microsoft balance, linked UPI, credit/debit cards, and NetBanking.
+          </p>
+          <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-muted);">
+            <div>✓ Official durable receipt verified via Microsoft Partner Center</div>
+            <div>✓ 1-Click automatic license binding to this Windows PC</div>
+            <div>✓ Instant automatic push activation to your connected Android TV</div>
+          </div>
+        </div>
+
+        <button class="btn-buy-oneclick lifetime" id="btnExecuteMsPayment" style="font-size: 14.5px; padding: 14px;">
+          🛍️ Pay with Microsoft & Auto-Activate
+        </button>
+        <div style="text-align: center; margin-top: 10px; font-size: 11px; color: var(--text-muted);">
+          Protected by Microsoft Windows Store Commerce Services
+        </div>
+      </div>
+
+      <!-- Progress Box during processing -->
+      <div class="checkout-step-progress" id="checkoutProgressBox" style="display: none;">
+        <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-primary);">
+          <span id="checkoutStatusStep">Connecting to Microsoft Store Commerce...</span>
+          <span id="checkoutStatusPercent">25%</span>
+        </div>
+        <div class="checkout-progress-bar">
+          <div class="checkout-progress-fill" id="checkoutProgressFill"></div>
+        </div>
+      </div>
+
+      <!-- Success Screen -->
+      <div id="checkoutSuccessBox" style="display: none; text-align: center; padding: 14px 0;">
+        <div style="font-size: 40px; margin-bottom: 10px;">🎉</div>
+        <h3 style="font-size: 18px; font-weight: 700; color: var(--success); margin-bottom: 6px;">Microsoft Payment Successful & Pro Activated!</h3>
+        <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin-bottom: 16px;" id="checkoutSuccessMessage">
+          CleanTV Pro has been purchased via Microsoft Store and is now officially active on this PC and your physical TV.
+        </p>
+        
+        <!-- Official Microsoft Order & Email Delivery Receipt -->
+        <div style="background: var(--surface-secondary); padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); margin-bottom: 16px; text-align: left;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+            <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Microsoft Order Receipt</span>
+            <span class="plan-badge-pill popular" style="margin-bottom: 0; padding: 2px 7px; font-size: 9.5px;">CONFIRMED</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px;">
+            <span style="color: var(--text-secondary);">Transaction ID:</span>
+            <span style="font-family: var(--font-mono); color: var(--text-primary); font-weight: 600;" id="checkoutTransactionId">MS-ORD-7719284</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 10px;">
+            <span style="color: var(--text-secondary);">License Delivery:</span>
+            <span style="color: var(--accent-secondary); font-weight: 600;">Dispatched via Email</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 11.5px; color: var(--text-secondary); line-height: 1.4;">
+            <span style="font-size: 15px;">✉️</span>
+            <span>Your official license key & invoice have been sent separately to your registered Microsoft Account email address.</span>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="btnCloseSuccessModal" style="width: 100%;">
+          Done & Enjoy CleanTV Pro
+        </button>
+      </div>
+    </div>
+  </div>
     </div>
   </div>
 

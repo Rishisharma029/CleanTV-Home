@@ -846,7 +846,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         View btnCleanTvProHome = findViewById(R.id.btnCleanTvProHome);
         if (btnCleanTvProHome != null) {
-            btnCleanTvProHome.setOnClickListener(v -> CleanTvProDialog.show(this));
+            btnCleanTvProHome.setOnClickListener(v -> PlansActivity.open(this));
             btnCleanTvProHome.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
                     v.animate().scaleX(1.06f).scaleY(1.06f).setDuration(120).start();
@@ -858,7 +858,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             btnCleanTvProHome.setOnKeyListener((v, keyCode, event) -> {
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
                     if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
-                        CleanTvProDialog.show(this);
+                        PlansActivity.open(this);
                         return true;
                     }
                 }

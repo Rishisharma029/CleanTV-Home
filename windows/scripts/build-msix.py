@@ -99,7 +99,7 @@ def main():
     windows_dir = os.path.dirname(script_dir)
     dist_dir = os.path.join(windows_dir, "dist")
     staging_dir = os.path.join(windows_dir, "build_staging")
-    out_msix = os.path.join(dist_dir, "CleanTV-Desktop-Manager-v4.1.0.msix")
+    out_msix = os.path.join(dist_dir, "CleanTV-Desktop-Manager-v4.2.0.msix")
 
     os.makedirs(dist_dir, exist_ok=True)
     if os.path.exists(staging_dir):
@@ -117,7 +117,12 @@ def main():
     shutil.copy2(os.path.join(windows_dir, "AppxManifest.xml"), staging_dir)
     shutil.copy2(exe_path, staging_dir)
     shutil.copytree(os.path.join(windows_dir, "assets"), os.path.join(staging_dir, "assets"))
-    shutil.copytree(os.path.join(windows_dir, "src", "ui"), os.path.join(staging_dir, "ui"))
+    ui_src = os.path.join(windows_dir, "ui")
+    src_ui = os.path.join(windows_dir, "src", "ui")
+    if os.path.exists(src_ui):
+        shutil.rmtree(src_ui)
+    shutil.copytree(ui_src, src_ui)
+    shutil.copytree(ui_src, os.path.join(staging_dir, "ui"))
 
     # Bundle the launcher APK inside the MSIX (so install works without network)
     repo_root = os.path.dirname(windows_dir)

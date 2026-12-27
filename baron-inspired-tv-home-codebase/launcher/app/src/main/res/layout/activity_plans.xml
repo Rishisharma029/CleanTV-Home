@@ -1,0 +1,443 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF080A0F"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="36dp"
+        android:paddingEnd="36dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="32dp">
+
+        <!-- Header Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="CleanTV Plans &amp; Benefits"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="26sp"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:id="@+id/plansPageActiveBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:background="@drawable/pill_bg"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp"
+                        android:text="BASIC PLAN (ACTIVE)"
+                        android:textColor="#FFA1AAB5"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/plansPageSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Compare every CleanTV plan, benefit, and official Microsoft Store price in one place."
+                    android:textColor="#99FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnPlansEnterKey"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:background="@drawable/pill_bg"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="Enter License Key"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12sp"
+                android:focusable="true" />
+
+            <Button
+                android:id="@+id/btnPlansBack"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginStart="10dp"
+                android:background="@drawable/pill_bg"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="Back"
+                android:textColor="#FF35D0A0"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <!-- Active Plan Notice -->
+        <TextView
+            android:id="@+id/tvPlansActiveNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/voice_ai_card_bg"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:text="Current Plan: Basic (Free). Purchase Pro Monthly or Pro Lifetime via Microsoft Store in CleanTV Desktop Manager, then activate here."
+            android:textColor="#B3FFFFFF"
+            android:textSize="12sp" />
+
+        <!-- Three Plan Cards -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal"
+            android:baselineAligned="false">
+
+            <!-- Basic Free Plan -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/voice_ai_card_bg"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/pill_bg"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:text="STARTER · FREE"
+                    android:textColor="#FFA1AAB5"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Basic Plan"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="20sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="₹0 / $0 Forever"
+                    android:textColor="#FF35D0A0"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Clean home launcher and essential protections for everyday TV viewing."
+                    android:textColor="#88FFFFFF"
+                    android:textSize="11.5sp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="#1FFFFFFF" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="✔ CleanTV Home Launcher\n✔ Basic Ad-Shielding &amp; Filtering\n✔ Safe Basic Bloat Disabler (Top 5)\n✔ Virtual ADB D-Pad Remote\n✔ Backup &amp; Stock Rollback\n✖ System-Wide Private DNS Ad-Shield\n✖ Complete 150+ OEM Debloat\n✖ Voice AI Assistant &amp; Batch Tools"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="11.5sp"
+                    android:lineSpacingExtra="4dp" />
+
+                <Button
+                    android:id="@+id/btnPlansCardBasic"
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/pill_bg"
+                    android:text="Current Plan (Active)"
+                    android:textColor="#FFA1AAB5"
+                    android:textSize="11.5sp"
+                    android:enabled="false" />
+            </LinearLayout>
+
+            <!-- Pro Monthly Plan -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="4dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/voice_ai_card_bg"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/pill_bg"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:text="POPULAR · 30-DAY PRO"
+                    android:textColor="#FF49B6FF"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Pro Monthly"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="20sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="₹94 / mo · $5.19 USD"
+                    android:textColor="#FF49B6FF"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Durable Microsoft Store add-on (9NDPHQ4LM9W7) with full Pro power."
+                    android:textColor="#88FFFFFF"
+                    android:textSize="11.5sp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="#1FFFFFFF" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="✔ Everything in Basic Plan\n✔ System-Wide Private DNS Ad-Shield\n✔ Complete 150+ OEM Debloat Presets\n✔ Full Voice AI Assistant &amp; Search\n✔ Batch App Manager &amp; Cache Wiper\n✔ Streaming &amp; Privacy Profiles\n✔ 30-Day Pro Access (Durable Add-on)\n✔ TV + Windows PC Sync"
+                    android:textColor="#D9FFFFFF"
+                    android:textSize="11.5sp"
+                    android:lineSpacingExtra="4dp" />
+
+                <Button
+                    android:id="@+id/btnPlansCardMonthly"
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/pill_bg"
+                    android:text="Choose Monthly (₹94 / $5.19)"
+                    android:textColor="#FF49B6FF"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:focusable="true" />
+            </LinearLayout>
+
+            <!-- Pro Lifetime Plan -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/voice_ai_card_bg"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/pill_bg"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:text="BEST VALUE · LIFETIME"
+                    android:textColor="#FF35D0A0"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Pro Lifetime"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="20sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="₹199 Once · $6.99 USD"
+                    android:textColor="#FF35D0A0"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="One-time durable Microsoft Store purchase (9N9KZQBGRXTV). Zero recurring fees."
+                    android:textColor="#88FFFFFF"
+                    android:textSize="11.5sp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="#1FFFFFFF" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="✔ Everything in Pro Monthly Forever\n✔ Zero Monthly / Yearly Fees Ever\n✔ Lifetime System-Wide Ad-Shield\n✔ All OEM Debloat Presets Forever\n✔ Unrestricted Voice AI Assistant\n✔ All Future Presets &amp; VIP Updates\n✔ Windows Desktop Manager Sync\n✔ Official MS Store Durable Ownership"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="11.5sp"
+                    android:lineSpacingExtra="4dp" />
+
+                <Button
+                    android:id="@+id/btnPlansCardLifetime"
+                    android:layout_width="match_parent"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/pill_bg"
+                    android:text="Get Lifetime (₹199 / $6.99)"
+                    android:textColor="#FF35D0A0"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:focusable="true" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Full Side-by-Side Benefits Comparison Matrix -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/voice_ai_card_bg"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Full Benefits Comparison"
+                android:textColor="#FFFFFFFF"
+                android:textSize="16sp"
+                android:fontFamily="sans-serif-medium" />
+
+            <TableLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:stretchColumns="0">
+
+                <TableRow android:paddingTop="6dp" android:paddingBottom="6dp">
+                    <TextView android:text="Feature / Benefit" android:textColor="#99FFFFFF" android:textSize="11.5sp" android:textStyle="bold" />
+                    <TextView android:text="Basic (₹0)" android:textColor="#FFA1AAB5" android:textSize="11.5sp" android:textStyle="bold" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="Monthly (₹94)" android:textColor="#FF49B6FF" android:textSize="11.5sp" android:textStyle="bold" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="Lifetime (₹199)" android:textColor="#FF35D0A0" android:textSize="11.5sp" android:textStyle="bold" android:paddingStart="16dp" android:gravity="center" />
+                </TableRow>
+
+                <View android:layout_height="1dp" android:background="#26FFFFFF" />
+
+                <TableRow android:paddingTop="6dp" android:paddingBottom="6dp">
+                    <TextView android:text="Ad-Free CleanTV Home Launcher" android:textColor="#E6FFFFFF" android:textSize="11.5sp" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                </TableRow>
+                <TableRow android:paddingTop="6dp" android:paddingBottom="6dp">
+                    <TextView android:text="Safe Basic OEM Telemetry Disable (Top 5)" android:textColor="#E6FFFFFF" android:textSize="11.5sp" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                </TableRow>
+                <TableRow android:paddingTop="6dp" android:paddingBottom="6dp">
+                    <TextView android:text="Virtual D-Pad Remote &amp; Stock Rollback Backup" android:textColor="#E6FFFFFF" android:textSize="11.5sp" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                </TableRow>
+                <TableRow android:paddingTop="6dp" android:paddingBottom="6dp">
+                    <TextView android:text="System-Wide Private DNS Ad-Shield" android:textColor="#E6FFFFFF" android:textSize="11.5sp" />
+                    <TextView android:text="✖" android:textColor="#66FFFFFF" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                </TableRow>
+                <TableRow android:paddingTop="6dp" android:paddingBottom="6dp">
+                    <TextView android:text="Complete 150+ OEM Debloat Presets" android:textColor="#E6FFFFFF" android:textSize="11.5sp" />
+                    <TextView android:text="✖" android:textColor="#66FFFFFF" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                </TableRow>
+                <TableRow android:paddingTop="6dp" android:paddingBottom="6dp">
+                    <TextView android:text="Voice AI Assistant &amp; Smart Search" android:textColor="#E6FFFFFF" android:textSize="11.5sp" />
+                    <TextView android:text="✖" android:textColor="#66FFFFFF" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                </TableRow>
+                <TableRow android:paddingTop="6dp" android:paddingBottom="6dp">
+                    <TextView android:text="Batch App Manager &amp; Deep Cache Wiper" android:textColor="#E6FFFFFF" android:textSize="11.5sp" />
+                    <TextView android:text="✖" android:textColor="#66FFFFFF" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="✔" android:textColor="#FF35D0A0" android:paddingStart="16dp" android:gravity="center" />
+                </TableRow>
+                <TableRow android:paddingTop="6dp" android:paddingBottom="6dp">
+                    <TextView android:text="Windows Desktop Manager Sync &amp; Updates" android:textColor="#E6FFFFFF" android:textSize="11.5sp" />
+                    <TextView android:text="✖" android:textColor="#66FFFFFF" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="30 Days" android:textColor="#FF49B6FF" android:textSize="11sp" android:paddingStart="16dp" android:gravity="center" />
+                    <TextView android:text="Forever" android:textColor="#FF35D0A0" android:textSize="11sp" android:textStyle="bold" android:paddingStart="16dp" android:gravity="center" />
+                </TableRow>
+            </TableLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Official Microsoft Store Listing: CleanTV (9P80WTF1HDSP) · Monthly Add-on: 9NDPHQ4LM9W7 · Lifetime Add-on: 9N9KZQBGRXTV"
+                android:textColor="#77FFFFFF"
+                android:textSize="10.5sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

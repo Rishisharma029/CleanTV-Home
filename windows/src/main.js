@@ -937,15 +937,17 @@ const server = http.createServer((req, res) => {
     // POST /api/license/config
     if (url === '/api/license/config') {
       return jsonOk(res, {
-        monthlyPriceInr: '₹99',
-        monthlyPriceUsd: '$5',
-        lifetimePriceInr: '₹200',
-        lifetimePriceUsd: '$7',
-        introductoryPrice: '₹99',
-        regularPrice: '₹200',
+        monthlyPriceInr: '₹94',
+        monthlyPriceUsd: '$5.19',
+        lifetimePriceInr: '₹199',
+        lifetimePriceUsd: '$6.99',
+        introductoryPrice: '₹94',
+        regularPrice: '₹199',
         currency: 'INR',
-        storeProductId: 'CleanTV.Pro.Lifetime',
-        webStoreUrl: 'https://cleantv.app/pro',
+        appStoreId: '9P80WTF1HDSP',
+        monthlyStoreId: '9NDPHQ4LM9W7',
+        lifetimeStoreId: '9N9KZQBGRXTV',
+        storeProductId: '9N9KZQBGRXTV',
         providers: ['Microsoft Store']
       });
     }

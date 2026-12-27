@@ -22,8 +22,8 @@ import android.widget.Toast;
  * CleanTV Comprehensive 3-Tier Plan Manager & Dialog.
  * Plans:
  * 1. Basic Plan (Free) - Default on clean installation: Basic ad blocker & safe bloat disabler.
- * 2. Pro Monthly Plan (₹99 / $5 USD) - 30-day complete bloatware removal, Voice AI assistant, VIP profiles.
- * 3. Pro Lifetime Plan (₹200 / $7 USD) - Lifetime permanent ownership with all features forever.
+ * 2. Pro Monthly Plan (₹94 / $5.19 USD) - Durable Microsoft Store add-on (9NDPHQ4LM9W7).
+ * 3. Pro Lifetime Plan (₹199 / $6.99 USD) - Lifetime permanent ownership with all features forever (9N9KZQBGRXTV).
  */
 public final class CleanTvProDialog {
 
@@ -132,8 +132,18 @@ public final class CleanTvProDialog {
             dialog.dismiss();
         };
 
-        if (btnClose != null) btnClose.setOnClickListener(dismissListener);
-        if (btnDone != null) btnDone.setOnClickListener(dismissListener);
+        if (btnClose != null) btnClose.setOnClickListener(v -> {
+            v.playSoundEffect(SoundEffectConstants.CLICK);
+            dialog.dismiss();
+        });
+        if (btnDone != null) {
+            btnDone.setText("View All Plans");
+            btnDone.setOnClickListener(v -> {
+                v.playSoundEffect(SoundEffectConstants.CLICK);
+                dialog.dismiss();
+                PlansActivity.open(activity);
+            });
+        }
         if (root != null) root.setOnClickListener(dismissListener);
 
         if (btnEnterKey != null) {
@@ -148,7 +158,7 @@ public final class CleanTvProDialog {
                 v.playSoundEffect(SoundEffectConstants.CLICK);
                 new AlertDialog.Builder(activity)
                         .setTitle("CleanTV Pro Monthly")
-                        .setMessage("Plan: Pro Monthly\nPrice: ₹99 / month (India) · $5 USD (International)\n\nComplete checkout on your phone/PC via web (https://cleantv.app/pro) or Microsoft Store, then enter your received license key here.")
+                        .setMessage("Plan: Pro Monthly (Durable MS Store Add-on)\nPrice: ₹94 (India) · $5.19 USD (International)\nStore ID: 9NDPHQ4LM9W7\n\nComplete checkout inside CleanTV Desktop Manager on Windows (Microsoft Store), then enter your received license key here.")
                         .setPositiveButton("Enter License Key", (d, w) -> {
                             promptKeyEntry(activity, dialog, tvHeaderBadge, tvActiveNotice, btnBasicStatus, btnSelectMonthly, btnSelectLifetime);
                         })
@@ -162,7 +172,7 @@ public final class CleanTvProDialog {
                 v.playSoundEffect(SoundEffectConstants.CLICK);
                 new AlertDialog.Builder(activity)
                         .setTitle("CleanTV Pro Lifetime (Best Value)")
-                        .setMessage("Plan: Pro Lifetime Edition\nPrice: ₹200 One-Time (India) · $7 USD (International)\n\nZero recurring fees forever. Complete checkout on your phone/PC via web (https://cleantv.app/pro) or Microsoft Store, then enter your received license key here.")
+                        .setMessage("Plan: Pro Lifetime Edition (Durable MS Store Add-on)\nPrice: ₹199 One-Time (India) · $6.99 USD (International)\nStore ID: 9N9KZQBGRXTV\n\nZero recurring fees forever. Complete checkout inside CleanTV Desktop Manager on Windows (Microsoft Store), then enter your received license key here.")
                         .setPositiveButton("Enter License Key", (d, w) -> {
                             promptKeyEntry(activity, dialog, tvHeaderBadge, tvActiveNotice, btnBasicStatus, btnSelectMonthly, btnSelectLifetime);
                         })
@@ -224,7 +234,7 @@ public final class CleanTvProDialog {
                 btnMonthly.setText("✓ Current Monthly Plan");
                 btnMonthly.setEnabled(false);
             }
-            if (btnLifetime != null) btnLifetime.setText("Upgrade to Lifetime (₹200 / $7)");
+            if (btnLifetime != null) btnLifetime.setText("Upgrade to Lifetime (₹199 / $6.99)");
             if (btnBasic != null) btnBasic.setText("Basic Features Included");
         } else {
             // Basic Plan
@@ -240,8 +250,8 @@ public final class CleanTvProDialog {
                 btnBasic.setText("✓ Current Plan (Active)");
                 btnBasic.setEnabled(false);
             }
-            if (btnMonthly != null) btnMonthly.setText("Choose Monthly (₹99 / $5)");
-            if (btnLifetime != null) btnLifetime.setText("Get Lifetime (₹200 / $7)");
+            if (btnMonthly != null) btnMonthly.setText("Choose Monthly (₹94 / $5.19)");
+            if (btnLifetime != null) btnLifetime.setText("Get Lifetime (₹199 / $6.99)");
         }
     }
 
@@ -287,9 +297,7 @@ public final class CleanTvProDialog {
         }
     }
 
-    private static void promptKeyEntry(Activity activity, Dialog parentDialog,
-                                       TextView tvHeaderBadge, TextView tvActiveNotice,
-                                       Button btnBasic, Button btnMonthly, Button btnLifetime) {
+    static void promptKeyEntry(Activity activity, Dialog parentDialog, Runnable onActivated) {
         EditText input = new EditText(activity);
         input.setHint("CTV-PRO-XXXX-XXXX or CTV-MON-XXXX-XXXX");
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
@@ -305,11 +313,11 @@ public final class CleanTvProDialog {
                     if (verifyLicenseKey(enteredKey, outPlan)) {
                         String plan = outPlan[0];
                         setActivePlan(activity, plan, enteredKey);
-                        refreshDialogUI(activity, tvHeaderBadge, tvActiveNotice, btnBasic, btnMonthly, btnLifetime);
+                        if (onActivated != null) onActivated.run();
                         if (activity instanceof MainActivity) {
                             ((MainActivity) activity).updatePlanBadge();
                         }
-                        String label = PLAN_MONTHLY.equals(plan) ? "Pro Monthly Plan (₹99 / $5)" : "Pro Lifetime Plan (₹200 / $7)";
+                        String label = PLAN_MONTHLY.equals(plan) ? "Pro Monthly Plan (₹94 / $5.19)" : "Pro Lifetime Plan (₹199 / $6.99)";
                         Toast.makeText(activity, "🎉 CleanTV " + label + " Activated!", Toast.LENGTH_LONG).show();
                         if (parentDialog != null && parentDialog.isShowing()) {
                             parentDialog.dismiss();
@@ -320,5 +328,12 @@ public final class CleanTvProDialog {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private static void promptKeyEntry(Activity activity, Dialog parentDialog,
+                                       TextView tvHeaderBadge, TextView tvActiveNotice,
+                                       Button btnBasic, Button btnMonthly, Button btnLifetime) {
+        promptKeyEntry(activity, parentDialog,
+                () -> refreshDialogUI(activity, tvHeaderBadge, tvActiveNotice, btnBasic, btnMonthly, btnLifetime));
     }
 }

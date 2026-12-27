@@ -61,7 +61,7 @@ public final class LauncherSettingsActivity extends Activity {
                     tvBadge.setTextColor(0xFFA1AAB5);
                 }
             }
-            proBanner.setOnClickListener(v -> CleanTvProDialog.show(this));
+            proBanner.setOnClickListener(v -> PlansActivity.open(this));
             proBanner.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus) {
                     v.animate().scaleX(1.02f).scaleY(1.02f).setDuration(120).start();

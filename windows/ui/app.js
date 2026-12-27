@@ -1262,7 +1262,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const plansCurrentTierSubtitle = document.getElementById('plansCurrentTierSubtitle');
   const plansActiveIcon = document.getElementById('plansActiveIcon');
 
-  let activeCheckoutPlan = { plan: 'lifetime', price: '₹200', name: 'CleanTV Pro Lifetime' };
+  let activeCheckoutPlan = { plan: 'lifetime', price: '₹199', name: 'CleanTV Pro Lifetime' };
 
   function updatePlansUI() {
     if (!plansCurrentTierTitle) return;
@@ -1281,7 +1281,7 @@ document.addEventListener('DOMContentLoaded', () => {
           btnBuyPlanLifetime.textContent = '✓ Active Microsoft Lifetime Entitlement';
           btnBuyPlanLifetime.className = 'btn-buy-oneclick disabled';
         } else {
-          btnBuyPlanLifetime.textContent = '🛍️ Upgrade to Lifetime with Microsoft (₹200)';
+          btnBuyPlanLifetime.textContent = '🛍️ Upgrade to Lifetime with Microsoft (₹199)';
           btnBuyPlanLifetime.className = 'btn-buy-oneclick lifetime';
         }
       }
@@ -1290,7 +1290,7 @@ document.addEventListener('DOMContentLoaded', () => {
           btnBuyPlanMonthly.textContent = '✓ Active Microsoft Monthly Entitlement';
           btnBuyPlanMonthly.className = 'btn-buy-oneclick disabled';
         } else {
-          btnBuyPlanMonthly.textContent = '🛍️ Switch to Monthly with Microsoft (₹99)';
+          btnBuyPlanMonthly.textContent = '🛍️ Switch to Monthly with Microsoft (₹94)';
           btnBuyPlanMonthly.className = 'btn-buy-oneclick monthly';
         }
       }
@@ -1304,11 +1304,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (btnBuyPlanLifetime) {
-        btnBuyPlanLifetime.textContent = '🛍️ 1-Click Buy Lifetime with Microsoft Store (₹200)';
+        btnBuyPlanLifetime.textContent = '🛍️ 1-Click Buy Lifetime with Microsoft Store (₹199)';
         btnBuyPlanLifetime.className = 'btn-buy-oneclick lifetime';
       }
       if (btnBuyPlanMonthly) {
-        btnBuyPlanMonthly.textContent = '🛍️ 1-Click Buy with Microsoft Store (₹99 / mo)';
+        btnBuyPlanMonthly.textContent = '🛍️ 1-Click Buy with Microsoft Store (₹94)';
         btnBuyPlanMonthly.className = 'btn-buy-oneclick monthly';
       }
     }
@@ -1346,8 +1346,9 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       // Trigger store protocol link if browser environment allows
       if (window.navigator?.userAgent?.includes('Windows')) {
+        const storeProductId = activeCheckoutPlan.plan === 'monthly' ? '9NDPHQ4LM9W7' : '9N9KZQBGRXTV';
         const storeLink = document.createElement('a');
-        storeLink.href = 'ms-windows-store://pdp/?productid=CleanTV.Pro.Lifetime';
+        storeLink.href = `ms-windows-store://pdp/?productid=${storeProductId}`;
         storeLink.click();
       }
     } catch (_) {}
@@ -1406,11 +1407,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   btnBuyPlanLifetime?.addEventListener('click', () => {
-    openOneClickCheckout('lifetime', '₹200', 'CleanTV Pro Lifetime');
+    openOneClickCheckout('lifetime', '₹199', 'CleanTV Pro Lifetime');
   });
 
   btnBuyPlanMonthly?.addEventListener('click', () => {
-    openOneClickCheckout('monthly', '₹99', 'CleanTV Pro Monthly');
+    openOneClickCheckout('monthly', '₹94', 'CleanTV Pro Monthly');
   });
 
   btnExecuteMsPayment?.addEventListener('click', processMicrosoftStorePayment);
@@ -1441,6 +1442,8 @@ document.addEventListener('DOMContentLoaded', () => {
   btnPlansEnterKeyDirect?.addEventListener('click', openLicenseModal);
 
   // Quick navigation to Plans
+  const btnProComparePlans = document.getElementById('btnProComparePlans');
+  btnProComparePlans?.addEventListener('click', () => switchPage('page-plans', 'Account', 'Plans & Pricing'));
   const titlebarProPill = document.getElementById('titlebarProPill');
   titlebarProPill?.addEventListener('click', () => switchPage('page-plans', 'Account', 'Plans & Pricing'));
   const btnUpgradeProBottom = document.querySelector('.rail-footer-profile');

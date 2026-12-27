@@ -97,7 +97,7 @@ async function run() {
     // Test 2: Pricing configuration endpoint
     const cfgRes = await post('/api/license/config', {}, token);
     assert(cfgRes.status === 200, 'POST /api/license/config returns 200');
-    assert(cfgRes.data.monthlyPriceInr === '₹99' && cfgRes.data.lifetimePriceInr === '₹200', 'Config exposes ₹99 monthly / ₹200 lifetime pricing');
+    assert(cfgRes.data.monthlyPriceInr === '₹94' && cfgRes.data.lifetimePriceInr === '₹199', 'Config exposes ₹94 monthly / ₹199 lifetime pricing');
 
     // Test 3: Free Tier Enforcement: Batch Action is rejected with 403 Forbidden
     const batchFree = await post('/api/batch-action', { device: 'mock-tv-device', packages: ['com.xiaomi.mitv.upgrade'], action: 'disable' }, token);

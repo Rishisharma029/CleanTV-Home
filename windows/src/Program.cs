@@ -1210,7 +1210,7 @@ namespace CleanTV.Desktop
             }
             else if (endpoint == "/api/license/config")
             {
-                jsonResponse = "{\"status\":\"ok\",\"monthlyPriceInr\":\"₹99\",\"monthlyPriceUsd\":\"$5\",\"lifetimePriceInr\":\"₹200\",\"lifetimePriceUsd\":\"$7\",\"introductoryPrice\":\"₹99\",\"regularPrice\":\"₹200\",\"currency\":\"INR\",\"storeProductId\":\"CleanTV.Pro.Lifetime\",\"webStoreUrl\":\"https://cleantv.app/pro\",\"providers\":[\"Microsoft Store\"]}";
+                jsonResponse = "{\"status\":\"ok\",\"monthlyPriceInr\":\"₹94\",\"monthlyPriceUsd\":\"$5.19\",\"lifetimePriceInr\":\"₹199\",\"lifetimePriceUsd\":\"$6.99\",\"introductoryPrice\":\"₹94\",\"regularPrice\":\"₹199\",\"currency\":\"INR\",\"appStoreId\":\"9P80WTF1HDSP\",\"monthlyStoreId\":\"9NDPHQ4LM9W7\",\"lifetimeStoreId\":\"9N9KZQBGRXTV\",\"storeProductId\":\"9N9KZQBGRXTV\",\"providers\":[\"Microsoft Store\"]}";
             }
             else if (endpoint == "/api/license/activate")
             {

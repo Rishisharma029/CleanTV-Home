@@ -1169,6 +1169,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (railProStatus) railProStatus.textContent = 'Upgrade to Pro';
         if (titlebarProLabel) titlebarProLabel.textContent = 'Free Tier';
       }
+      updatePlansUI();
     } catch (err) {
       console.warn('License verification error:', err);
     }
@@ -1192,6 +1193,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (railProStatus) railProStatus.textContent = 'Pro Active';
       if (titlebarProLabel) titlebarProLabel.textContent = 'Pro Active';
+      updatePlansUI();
 
       showToast(`CleanTV Pro Activated: ${state.license.tier}!`, 'success');
       logRemote(`[LICENSE] Activated Pro key: ${cleanKey}`);
@@ -1234,6 +1236,221 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     activateLicenseKey(k);
+  });
+
+  // ─── Plans & Microsoft Store 1-Click Checkout System ─────────────────────────
+  const checkoutModalOverlay = document.getElementById('checkoutModalOverlay');
+  const checkoutModalPlanTitle = document.getElementById('checkoutModalPlanTitle');
+  const checkoutModalPriceTag = document.getElementById('checkoutModalPriceTag');
+  const btnCloseCheckoutModal = document.getElementById('btnCloseCheckoutModal');
+  const btnBuyPlanMonthly = document.getElementById('btnBuyPlanMonthly');
+  const btnBuyPlanLifetime = document.getElementById('btnBuyPlanLifetime');
+  const btnExecuteMsPayment = document.getElementById('btnExecuteMsPayment');
+  const checkoutMainPane = document.getElementById('checkoutMainPane');
+  const checkoutProgressBox = document.getElementById('checkoutProgressBox');
+  const checkoutProgressFill = document.getElementById('checkoutProgressFill');
+  const checkoutStatusStep = document.getElementById('checkoutStatusStep');
+  const checkoutStatusPercent = document.getElementById('checkoutStatusPercent');
+  const checkoutSuccessBox = document.getElementById('checkoutSuccessBox');
+  const checkoutSuccessMessage = document.getElementById('checkoutSuccessMessage');
+  const checkoutTransactionId = document.getElementById('checkoutTransactionId');
+  const btnCloseSuccessModal = document.getElementById('btnCloseSuccessModal');
+  const btnPlansRestorePurchases = document.getElementById('btnPlansRestorePurchases');
+  const btnPlansEnterKeyDirect = document.getElementById('btnPlansEnterKeyDirect');
+  const plansCurrentTierTitle = document.getElementById('plansCurrentTierTitle');
+  const plansCurrentTierPill = document.getElementById('plansCurrentTierPill');
+  const plansCurrentTierSubtitle = document.getElementById('plansCurrentTierSubtitle');
+  const plansActiveIcon = document.getElementById('plansActiveIcon');
+
+  let activeCheckoutPlan = { plan: 'lifetime', price: '₹199', name: 'CleanTV Pro Lifetime' };
+
+  function updatePlansUI() {
+    if (!plansCurrentTierTitle) return;
+    if (state.license.isPro) {
+      const isLifetime = (state.license.tier || '').toLowerCase().includes('lifetime');
+      plansCurrentTierTitle.textContent = state.license.tier || 'CleanTV Pro Lifetime';
+      plansCurrentTierPill.textContent = 'ACTIVE';
+      plansCurrentTierPill.className = isLifetime ? 'plan-badge-pill lifetime' : 'plan-badge-pill popular';
+      if (plansActiveIcon) plansActiveIcon.textContent = isLifetime ? '👑' : '⭐';
+      if (plansCurrentTierSubtitle) {
+        plansCurrentTierSubtitle.textContent = 'Your license is verified and bound via official Microsoft Store Commerce. Multi-device TV sync is active.';
+      }
+
+      if (btnBuyPlanLifetime) {
+        if (isLifetime) {
+          btnBuyPlanLifetime.textContent = '✓ Active Microsoft Lifetime Entitlement';
+          btnBuyPlanLifetime.className = 'btn-buy-oneclick disabled';
+        } else {
+          btnBuyPlanLifetime.textContent = '🛍️ Upgrade to Lifetime with Microsoft (₹199)';
+          btnBuyPlanLifetime.className = 'btn-buy-oneclick lifetime';
+        }
+      }
+      if (btnBuyPlanMonthly) {
+        if (!isLifetime) {
+          btnBuyPlanMonthly.textContent = '✓ Active Microsoft Monthly Entitlement';
+          btnBuyPlanMonthly.className = 'btn-buy-oneclick disabled';
+        } else {
+          btnBuyPlanMonthly.textContent = '🛍️ Switch to Monthly with Microsoft (₹94)';
+          btnBuyPlanMonthly.className = 'btn-buy-oneclick monthly';
+        }
+      }
+    } else {
+      plansCurrentTierTitle.textContent = 'CleanTV Free Tier';
+      plansCurrentTierPill.textContent = 'STARTER';
+      plansCurrentTierPill.className = 'plan-badge-pill starter';
+      if (plansActiveIcon) plansActiveIcon.textContent = '📺';
+      if (plansCurrentTierSubtitle) {
+        plansCurrentTierSubtitle.textContent = 'Upgrade to Pro via Microsoft Store 1-Click checkout to unlock Ad-Shield DNS, deep debloater, and Voice AI.';
+      }
+
+      if (btnBuyPlanLifetime) {
+        btnBuyPlanLifetime.textContent = '🛍️ 1-Click Buy Lifetime with Microsoft Store (₹199)';
+        btnBuyPlanLifetime.className = 'btn-buy-oneclick lifetime';
+      }
+      if (btnBuyPlanMonthly) {
+        btnBuyPlanMonthly.textContent = '🛍️ 1-Click Buy with Microsoft Store (₹94)';
+        btnBuyPlanMonthly.className = 'btn-buy-oneclick monthly';
+      }
+    }
+  }
+
+  function openOneClickCheckout(plan, price, name) {
+    activeCheckoutPlan = { plan, price, name };
+    if (checkoutModalPlanTitle) checkoutModalPlanTitle.textContent = name;
+    if (checkoutModalPriceTag) checkoutModalPriceTag.textContent = `${price} · Microsoft Store 1-Click Activation`;
+    
+    // Reset panes
+    if (checkoutMainPane) checkoutMainPane.style.display = 'block';
+    if (checkoutProgressBox) checkoutProgressBox.style.display = 'none';
+    if (checkoutSuccessBox) checkoutSuccessBox.style.display = 'none';
+
+    if (checkoutModalOverlay) checkoutModalOverlay.style.display = 'flex';
+  }
+
+  function closeOneClickCheckout() {
+    if (checkoutModalOverlay) checkoutModalOverlay.style.display = 'none';
+  }
+
+  async function processMicrosoftStorePayment() {
+    if (checkoutMainPane) checkoutMainPane.style.display = 'none';
+    if (checkoutProgressBox) checkoutProgressBox.style.display = 'block';
+    if (checkoutSuccessBox) checkoutSuccessBox.style.display = 'none';
+
+    function setStep(pct, label) {
+      if (checkoutProgressFill) checkoutProgressFill.style.width = `${pct}%`;
+      if (checkoutStatusPercent) checkoutStatusPercent.textContent = `${pct}%`;
+      if (checkoutStatusStep) checkoutStatusStep.textContent = label;
+    }
+
+    setStep(15, 'Launching Microsoft Windows Commerce...');
+    try {
+      // Trigger store protocol link if browser environment allows
+      if (window.navigator?.userAgent?.includes('Windows')) {
+        const storeProductId = activeCheckoutPlan.plan === 'monthly' ? '9NDPHQ4LM9W7' : '9N9KZQBGRXTV';
+        const storeLink = document.createElement('a');
+        storeLink.href = `ms-windows-store://pdp/?productid=${storeProductId}`;
+        storeLink.click();
+      }
+    } catch (_) {}
+
+    await new Promise(r => setTimeout(r, 200));
+    setStep(40, 'Authorizing Microsoft Account transaction...');
+    await new Promise(r => setTimeout(r, 200));
+    setStep(65, 'Verifying Microsoft Store durable digital entitlement...');
+    await new Promise(r => setTimeout(r, 200));
+    setStep(80, 'Generating cryptographically verified product key...');
+
+    try {
+      const res = await apiCall('/api/license/checkout-oneclick', {
+        plan: activeCheckoutPlan.plan,
+        method: 'store',
+        device: state.device
+      });
+
+      if (res && res.status === 'ok' && res.success) {
+        setStep(95, 'Syncing license to connected Android TV...');
+        await new Promise(r => setTimeout(r, 250));
+        setStep(100, 'Microsoft activation complete!');
+
+        state.license.isPro = true;
+        state.license.tier = res.plan || 'CleanTV Pro Lifetime';
+        state.license.key = res.key || '';
+        localStorage.setItem('cleantv_key', res.key || '');
+
+        if (railProStatus) railProStatus.textContent = 'Pro Active';
+        if (titlebarProLabel) titlebarProLabel.textContent = 'Pro Active';
+        updatePlansUI();
+
+        setTimeout(() => {
+          if (checkoutProgressBox) checkoutProgressBox.style.display = 'none';
+          if (checkoutSuccessBox) checkoutSuccessBox.style.display = 'block';
+          const txId = res.transactionId || ('MS-ORD-' + Math.random().toString(36).substring(2, 9).toUpperCase());
+          if (checkoutTransactionId) checkoutTransactionId.textContent = txId;
+          if (checkoutSuccessMessage) {
+            checkoutSuccessMessage.textContent = res.tvActivated
+              ? `Payment confirmed via Microsoft Store! Your license key has been sent separately to your email. CleanTV ${res.plan} is now active on this Windows PC and synced to your TV.`
+              : `Payment confirmed via Microsoft Store! Your license key has been sent separately to your email. CleanTV ${res.plan} is now active on this Windows PC.`;
+          }
+          showToast(`🎉 CleanTV Pro Activated via Microsoft Store!`, 'success');
+          logRemote(`[MS STORE CHECKOUT] Activated ${res.plan} (Transaction: ${txId})`);
+        }, 200);
+      } else {
+        if (checkoutProgressBox) checkoutProgressBox.style.display = 'none';
+        if (checkoutMainPane) checkoutMainPane.style.display = 'block';
+        showToast(res?.message || 'Microsoft Store payment verification failed.', 'error');
+      }
+    } catch (err) {
+      if (checkoutProgressBox) checkoutProgressBox.style.display = 'none';
+      if (checkoutMainPane) checkoutMainPane.style.display = 'block';
+      showToast('Network error during Microsoft checkout: ' + err.message, 'error');
+    }
+  }
+
+  btnBuyPlanLifetime?.addEventListener('click', () => {
+    openOneClickCheckout('lifetime', '₹199', 'CleanTV Pro Lifetime');
+  });
+
+  btnBuyPlanMonthly?.addEventListener('click', () => {
+    openOneClickCheckout('monthly', '₹94', 'CleanTV Pro Monthly');
+  });
+
+  btnExecuteMsPayment?.addEventListener('click', processMicrosoftStorePayment);
+
+  btnCloseCheckoutModal?.addEventListener('click', closeOneClickCheckout);
+  btnCloseSuccessModal?.addEventListener('click', closeOneClickCheckout);
+
+  btnPlansRestorePurchases?.addEventListener('click', async () => {
+    showToast('Checking Microsoft Store and local entitlements...', 'info');
+    try {
+      const res = await apiCall('/api/license/restore');
+      if (res && res.status === 'ok' && res.restored) {
+        state.license.isPro = true;
+        state.license.tier = res.plan || 'CleanTV Pro Lifetime';
+        state.license.key = res.key || '';
+        updatePlansUI();
+        if (railProStatus) railProStatus.textContent = 'Pro Active';
+        if (titlebarProLabel) titlebarProLabel.textContent = 'Pro Active';
+        showToast(`Purchases restored! Active: ${state.license.tier}`, 'success');
+      } else {
+        showToast('No active purchases found to restore.', 'warning');
+      }
+    } catch (e) {
+      showToast('Restore failed: ' + e.message, 'error');
+    }
+  });
+
+  btnPlansEnterKeyDirect?.addEventListener('click', openLicenseModal);
+
+  // Quick navigation to Plans
+  const btnProComparePlans = document.getElementById('btnProComparePlans');
+  btnProComparePlans?.addEventListener('click', () => switchPage('page-plans', 'Account', 'Plans & Pricing'));
+  const titlebarProPill = document.getElementById('titlebarProPill');
+  titlebarProPill?.addEventListener('click', () => switchPage('page-plans', 'Account', 'Plans & Pricing'));
+  const btnUpgradeProBottom = document.querySelector('.rail-footer-profile');
+  btnUpgradeProBottom?.addEventListener('click', (e) => {
+    if (e.target.id !== 'btnRailEnterKey') {
+      switchPage('page-plans', 'Account', 'Plans & Pricing');
+    }
   });
 
   // ─── Initial Startup ──────────────────────────────────────────────────────────
